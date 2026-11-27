@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Launcher backend (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pytest
+      - run: python -m pytest -q
+        working-directory: backend
+
+  cloud:
+    name: Lambda code, CDK stack, end-to-end loop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r cloud/requirements-dev.txt
+      - run: python -m pytest -q cloud/tests
+
+  synth:
+    name: cdk synth (no AWS credentials)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r cloud/infra/requirements.txt
+      - run: npx --yes aws-cdk@2.1149.0 synth --quiet
+        working-directory: cloud/infra
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudformation-template
+          path: cloud/infra/cdk.out/*.template.json
+
+  gui:
+    name: GUI syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run check
+        working-directory: gui

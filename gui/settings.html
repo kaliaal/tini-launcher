@@ -44,6 +44,27 @@
       <label for="pythonPath">Python 3 (leave empty for python3 on PATH)</label>
       <input type="text" id="pythonPath" placeholder="python3">
 
+      <fieldset class="community">
+        <legend>Community compatibility (optional, off by default)</legend>
+        <label class="checkbox">
+          <input type="checkbox" id="telemetryToggle">
+          Send anonymous launch results
+        </label>
+        <p class="hint">After a game exits: the game id, its Wine settings, your chip family
+          (for example apple-m2), macOS and Wine versions, whether it crashed, and the end of
+          the log with user names, paths, e-mail and IP addresses removed. Never your files,
+          your hardware serials or which other games you own. Crashes come back with a likely
+          cause and a fix to try.</p>
+        <label class="checkbox">
+          <input type="checkbox" id="communityToggle">
+          Use community presets on a game's first launch
+        </label>
+        <p class="hint">Starts each new game with the settings that worked best for other
+          people on the same chip family. Your own games.json tweaks always win.</p>
+        <label for="apiUrl">Community API URL</label>
+        <input type="text" id="apiUrl" placeholder="https://abc123.execute-api.us-east-1.amazonaws.com">
+      </fieldset>
+
       <button id="saveSettings" type="submit">Save</button>
       <p id="status" role="status"></p>
     </form>

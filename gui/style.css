@@ -272,3 +272,7 @@ input[type="range"] { accent-color: var(--slate); }
 }
 
 .prefix-list { font-family: system-ui, sans-serif; font-size: 0.85rem; padding-left: 18px; }
+
+.community { border: 1px solid #ddd; border-radius: 6px; padding: 10px 14px; display: flex;
+  flex-direction: column; gap: 6px; margin: 8px 0; }
+.community legend { font-size: 0.8rem; font-weight: 700; padding: 0 4px; }

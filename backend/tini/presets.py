@@ -164,6 +164,17 @@ def load_library(extra: Path | None = None) -> dict[str, Preset]:
     return library
 
 
+def user_override_ids() -> set[str]:
+    """Ids the user has customised in $TINI_HOME/games.json."""
+    user_file = config.tini_home() / "games.json"
+    if not user_file.exists():
+        return set()
+    try:
+        return {g.get("id") for g in _read_json(user_file).get("games", [])}
+    except (OSError, ValueError):
+        return set()
+
+
 def load_unsupported() -> dict[str, dict]:
     raw = _read_json(config.DATA_DIR / "unsupported.json")
     return {g["id"]: g for g in raw["games"]}

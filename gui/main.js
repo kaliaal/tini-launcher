@@ -20,6 +20,9 @@ const DEFAULT_SETTINGS = {
   wine_path: '',
   python_path: '',
   exe_paths: {},
+  telemetry: false,
+  community_presets: false,
+  api_url: '',
 };
 
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
@@ -28,6 +31,12 @@ app.commandLine.appendSwitch('force-device-scale-factor', '1');
 // and wine64 are found.
 const extraPath = ['/opt/homebrew/bin', '/usr/local/bin'];
 process.env.PATH = [...extraPath, process.env.PATH || ''].join(path.delimiter);
+
+// Community API: HTTPS only (a local test server on 127.0.0.1 is allowed).
+function validApiUrl(value) {
+  const url = String(value || '').trim();
+  return url.startsWith('https://') || url.startsWith('http://127.0.0.1') ? url : '';
+}
 
 function readSettings() {
   try {
@@ -139,6 +148,11 @@ ipcMain.handle('dialog:select-exe', async (event) => {
 
 ipcMain.handle('settings:get', () => readSettings());
 
+ipcMain.handle('telemetry:last', (_event, gameId) => {
+  if (!GAME_ID.test(gameId)) return Promise.reject('invalid game id');
+  return runBackend(['telemetry', 'last', gameId]);
+});
+
 ipcMain.handle('settings:save', (_event, incoming) => {
   const current = readSettings();
   const dpi = Math.min(480, Math.max(72, parseInt(incoming.dpi, 10) || 96));
@@ -149,6 +163,9 @@ ipcMain.handle('settings:save', (_event, incoming) => {
     dxvk_hud: String(incoming.dxvk_hud || '0'),
     wine_path: String(incoming.wine_path || ''),
     python_path: String(incoming.python_path || ''),
+    telemetry: Boolean(incoming.telemetry),
+    community_presets: Boolean(incoming.community_presets),
+    api_url: validApiUrl(incoming.api_url),
   };
   writeSettings(next);
   return next;

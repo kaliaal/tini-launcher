@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('tini', {
   setupGame: (gameId) => ipcRenderer.invoke('game:setup', gameId),
   launchGame: (gameId, exePath) => ipcRenderer.invoke('game:launch', gameId, exePath),
   selectExe: () => ipcRenderer.invoke('dialog:select-exe'),
+  lastReport: (gameId) => ipcRenderer.invoke('telemetry:last', gameId),
   onBackendEvent: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('backend:event', listener);

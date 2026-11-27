@@ -8,6 +8,8 @@ prints one JSON object per line: {"type": "log"|"result"|"error", ...}.
     python3 -m tini launch skyrim-se ~/Games/Skyrim/SkyrimSE.exe
     python3 -m tini dxvk install|uninstall|status --prefix shared-win64
     python3 -m tini prefix list|delete NAME
+    python3 -m tini telemetry status|flush|forget|last GAME
+    python3 -m tini community show|refresh|clear GAME
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, dxvk, launcher, prefix, presets, system_info
+from . import __version__, community, dxvk, launcher, prefix, presets, system_info, telemetry, watch
 from .wine import Wine, WineError
 
 
@@ -88,6 +90,17 @@ def build_parser() -> argparse.ArgumentParser:
     px = sub.add_parser("prefix", help="manage prefixes")
     px.add_argument("action", choices=["list", "delete"])
     px.add_argument("name", nargs="?")
+
+    tm = sub.add_parser("telemetry", help="opt-in launch reports")
+    tm.add_argument("action", choices=["status", "flush", "forget", "last"])
+    tm.add_argument("game", nargs="?")
+
+    cm = sub.add_parser("community", help="community presets from the compatibility service")
+    cm.add_argument("action", choices=["show", "refresh", "clear"])
+    cm.add_argument("game")
+
+    wt = sub.add_parser("watch", help=argparse.SUPPRESS)  # internal, started by launch
+    wt.add_argument("context")
     return p
 
 
@@ -141,6 +154,30 @@ def main(argv: list[str] | None = None) -> int:
                 if not args.name:
                     return out.error("prefix delete needs a name")
                 out.result({"deleted": prefix.delete(args.name)})
+        elif args.cmd == "telemetry":
+            if args.action == "status":
+                out.result(telemetry.status(settings))
+            elif args.action == "flush":
+                out.result(telemetry.flush(settings))
+            elif args.action == "forget":
+                out.result(telemetry.forget())
+            else:
+                if not args.game:
+                    return out.error("telemetry last needs a game id")
+                out.result(telemetry.last(args.game))
+        elif args.cmd == "community":
+            if args.action == "show":
+                out.result(community.cached(args.game))
+            elif args.action == "clear":
+                out.result({"cleared": community.clear(args.game)})
+            else:
+                chip = telemetry.host_profile()["chip"]
+                data = community.refresh(settings, args.game, chip)
+                if data is None:
+                    return out.error("couldn't reach the compatibility service (is the API URL set?)")
+                out.result(data)
+        elif args.cmd == "watch":
+            return watch.run(Path(args.context))
     except (presets.PresetError, launcher.LaunchError, WineError, dxvk.DxvkError) as e:
         return out.error(str(e))
     return 0

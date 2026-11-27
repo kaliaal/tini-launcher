@@ -6,10 +6,11 @@ import datetime as dt
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Callable
 
-from . import config, pe, prefix
+from . import community, config, pe, prefix, telemetry, watch
 from .presets import Preset
 from .wine import Wine
 
@@ -69,6 +70,16 @@ def launch(preset: Preset, exe: Path, settings: dict | None = None,
     exe = Path(exe).expanduser().resolve()
     if not dry_run:
         check_exe(exe, preset)
+    sharing = telemetry.enabled(settings) or bool(settings.get("community_presets"))
+    profile = None
+    if sharing:
+        probe = Wine(prefix.prefix_path(preset.prefix_name), preset.arch,
+                     wine_path or settings.get("wine_path") or None, dry_run=True)
+        profile = telemetry.host_profile(None if dry_run else probe.version())
+    preset, community_info = (community.resolve(preset, settings, profile["chip"],
+                                                offline=dry_run, log=log)
+                              if profile else (preset, None))
+
     wine = Wine(prefix.prefix_path(preset.prefix_name), preset.arch,
                 wine_path or settings.get("wine_path") or None, dry_run=dry_run)
 
@@ -80,7 +91,8 @@ def launch(preset: Preset, exe: Path, settings: dict | None = None,
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     log_file = config.logs_dir() / f"{preset.id}-{stamp}.log"
     result = {"game": preset.id, "exe": str(exe), "prefix": str(wine.prefix),
-              "command": cmd, "log": str(log_file), "configured": configured}
+              "command": cmd, "log": str(log_file), "configured": configured,
+              "community": community_info, "reporting": telemetry.enabled(settings)}
 
     if dry_run:
         result["env"] = env
@@ -91,6 +103,21 @@ def launch(preset: Preset, exe: Path, settings: dict | None = None,
     full_env = {**os.environ, **env}
     helper = config.native_helper()
     log(f"Launching {exe.name}")
+    if telemetry.enabled(settings) and not wait:
+        # Opted in: a detached watcher runs the game so it can see the exit
+        # code and queue a report afterwards. The GUI still returns at once.
+        ctx = watch.write_context({
+            "cmd": cmd, "env": env, "cwd": str(exe.parent), "log_file": str(log_file),
+            "settings": {"telemetry": True, "api_url": telemetry.api_url(settings)},
+            "skeleton": {"game_id": preset.id, **profile,
+                         "config": telemetry.shareable_config(preset)},
+        })
+        proc = subprocess.Popen([sys.executable, "-m", "tini", "watch", str(ctx)],
+                                cwd=str(config.BACKEND_DIR), env=full_env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=True)
+        result["watcher_pid"] = proc.pid
+        return result
     if helper and not wait:
         # The helper detaches the game into its own session, raises the
         # open-file limit (esync needs thousands of fds) and returns the pid.

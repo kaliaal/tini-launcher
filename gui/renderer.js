@@ -104,6 +104,28 @@ window.addEventListener('DOMContentLoaded', async () => {
     );
     exePath = settings.exe_paths?.[game.id] || null;
     exePathLabel.textContent = exePath || 'No executable chosen';
+    showLastReport(game);
+  }
+
+  // Result of the last reported launch, with the service's diagnosis.
+  async function showLastReport(game) {
+    if (!settings.telemetry) return;
+    let last = null;
+    try {
+      last = await window.tini.lastReport(game.id);
+    } catch {
+      return;
+    }
+    if (!last || selected?.id !== game.id) return;
+    const facts = document.getElementById('detailFacts');
+    const outcome = { success: 'worked', crash: 'crashed', short_exit: 'exited quickly' }[last.outcome] || last.outcome;
+    facts.append(...fact('Last launch', `${outcome} (${last.at.replace('T', ' ')})`));
+    if (last.diagnosis) {
+      facts.append(...fact('Likely cause', last.diagnosis.title));
+      facts.append(...fact('Try', last.diagnosis.suggestion));
+    } else if (!last.uploaded) {
+      facts.append(...fact('Report', 'waiting to upload'));
+    }
   }
 
   chooseExe.addEventListener('click', async () => {
@@ -127,7 +149,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     try {
       const res = await window.tini.launchGame(selected.id, exePath);
       settings.exe_paths = { ...settings.exe_paths, [selected.id]: exePath };
-      statusText.textContent = `Launched ${selected.name} (pid ${res.pid}).`;
+      statusText.textContent = `Launched ${selected.name}${res.pid ? ` (pid ${res.pid})` : ''}.`;
+      if (res.community) {
+        appendLog(`Community settings: ${res.community.successes} working launches on ${res.community.basis}`);
+      }
+      if (res.reporting) appendLog('The result will be reported when the game exits.');
       appendLog(`Log file: ${res.log}`);
     } catch (err) {
       statusText.textContent = `Couldn't launch: ${String(err).replace(/^Error: /, '')}`;
