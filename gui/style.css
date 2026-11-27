@@ -1,0 +1,274 @@
+/* tini launcher. Palette and type carried over from the original GUI:
+   Orbitron, slate-to-silver "martini" gradient pills, olive hover. */
+
+:root {
+  --ink: #1f1f1f;
+  --muted: #5d6468;
+  --slate: #2d404f;
+  --silver: #cad3d3;
+  --olive: #708238;
+  --lemon: #f3d34a;
+  --line: #d1d1d1;
+  --card: linear-gradient(to bottom, #fefefe, #e2e2e2);
+  --pill: linear-gradient(to bottom, #2d404f, #cad3d3);
+  --shadow: 0 4px 8px rgba(95, 89, 90, 0.2);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  background: #fff;
+  font-family: 'Orbitron', system-ui, sans-serif;
+  color: var(--ink);
+  margin: 0;
+  overflow-x: hidden;
+}
+
+/* ---- Splash ---- */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  z-index: 10;
+}
+
+.splash-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+#glass { width: 115px; margin-bottom: 5px; }
+
+#launcher-name {
+  margin: 0;
+  font-size: 2rem;
+  opacity: 0;
+  animation: fadeInName 1s ease 0.4s forwards;
+}
+
+@keyframes fadeInName { to { opacity: 1; } }
+
+/* ---- Menu ---- */
+#martini-menu ul {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+#martini-menu li a,
+.pill {
+  display: inline-block;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: #000;
+  background: var(--pill);
+  border: 2px solid #04040455;
+  border-radius: 30px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+}
+
+#martini-menu li a:hover,
+.pill:hover {
+  background: #9f9f55;
+  color: #994703;
+  box-shadow: 0 0 20px #979785;
+  transform: scale(1.05) rotate(-1deg);
+}
+
+#martini-menu li a.active { outline: 2px solid var(--olive); outline-offset: 2px; }
+
+.pill.small { padding: 6px 14px; font-size: 0.8rem; }
+
+/* ---- Library ---- */
+.library {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  padding: 24px;
+}
+
+.library:has(#detail[hidden]) { grid-template-columns: 1fr; }
+
+.library-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+#search,
+.settings input[type="text"],
+.settings select {
+  flex: 1;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  border: 2px solid #c0c0c0;
+  border-radius: 10px;
+  background: #f9f9f9;
+}
+
+#search:focus,
+.settings input[type="text"]:focus { border-color: var(--slate); outline: none; }
+
+.checkbox { font-size: 0.8rem; display: flex; gap: 8px; align-items: center; }
+
+.game-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+}
+
+.game-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 25px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.25s ease-in-out;
+}
+
+.game-list li:hover,
+.game-list li:focus { border-color: var(--olive); outline: none; transform: translateY(-1px); }
+.game-list li.selected { border-color: var(--slate); box-shadow: 0 0 0 2px var(--silver); }
+.game-list li.unsupported { opacity: 0.6; }
+.game-list li.empty { cursor: default; justify-content: center; }
+
+.game-name { flex: 1; }
+
+.lemon-icon {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.badge {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eee;
+  color: var(--muted);
+}
+
+.badge.platinum, .badge.gold { background: #fdf3c4; color: #7a5d00; }
+.badge.unsupported { background: #f9dada; color: #8a1c1c; }
+
+/* ---- Detail panel ---- */
+.detail {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  align-self: start;
+}
+
+.detail h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.notes { font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); }
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  font-size: 0.75rem;
+  margin: 12px 0;
+}
+
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-family: system-ui, sans-serif; word-break: break-word; }
+
+.exe-row { display: flex; gap: 10px; align-items: center; }
+.exe-path {
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#launchBtn,
+#saveSettings {
+  display: block;
+  width: 100%;
+  margin: 18px 0 0;
+  padding: 12px 24px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  background: var(--pill);
+  color: #000;
+  border: 2px solid #04040455;
+  border-radius: 30px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+#launchBtn:hover:not(:disabled),
+#saveSettings:hover { background: var(--olive); color: #fff; transform: translateY(-2px); }
+#launchBtn:disabled { opacity: 0.5; cursor: progress; }
+
+#statusMessage, #status { font-size: 0.8rem; min-height: 1em; }
+
+.log {
+  max-height: 160px;
+  overflow: auto;
+  background: #1d2328;
+  color: #dfe6e6;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+}
+
+.log:empty { display: none; }
+
+/* ---- Settings / Compatibility pages ---- */
+.page { max-width: 640px; margin: 0 auto; padding: 24px; }
+.page h1 { font-size: 1.5rem; }
+.page h2 { font-size: 1rem; margin-top: 28px; }
+
+.settings { display: flex; flex-direction: column; gap: 10px; }
+.settings label { font-size: 0.85rem; }
+.settings #saveSettings { width: auto; align-self: flex-start; }
+.hint { font-family: system-ui, sans-serif; font-size: 0.75rem; color: var(--muted); margin: 0; }
+input[type="range"] { accent-color: var(--slate); }
+
+.warnings { padding: 0; list-style: none; }
+.warnings li {
+  background: #fff7d6;
+  border-left: 4px solid var(--lemon);
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+}
+
+.prefix-list { font-family: system-ui, sans-serif; font-size: 0.85rem; padding-left: 18px; }

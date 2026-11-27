@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "note": "Titles that cannot run under Wine. The launcher refuses them with an explanation instead of failing at launch.",
+  "games": [
+    {
+      "id": "valorant",
+      "name": "Valorant",
+      "anti_cheat": "Riot Vanguard (kernel driver)",
+      "reason": "Riot Vanguard (kernel driver). It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "league-of-legends",
+      "name": "League of Legends",
+      "anti_cheat": "Riot Vanguard (kernel driver)",
+      "reason": "Riot Vanguard (kernel driver). It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "fortnite",
+      "name": "Fortnite",
+      "anti_cheat": "Easy Anti-Cheat / BattlEye, Wine support disabled by the publisher",
+      "reason": "Easy Anti-Cheat / BattlEye, Wine support disabled by the publisher. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "apex-legends",
+      "name": "Apex Legends",
+      "anti_cheat": "Easy Anti-Cheat, Wine support withdrawn by the publisher",
+      "reason": "Easy Anti-Cheat, Wine support withdrawn by the publisher. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "call-of-duty",
+      "name": "Call of Duty (Warzone / MW series)",
+      "anti_cheat": "RICOCHET (kernel driver)",
+      "reason": "RICOCHET (kernel driver). It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "rainbow-six-siege",
+      "name": "Rainbow Six Siege",
+      "anti_cheat": "BattlEye, Wine support not enabled by the publisher",
+      "reason": "BattlEye, Wine support not enabled by the publisher. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    }
+  ]
+}

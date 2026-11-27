@@ -1,0 +1,225 @@
+{
+  "version": 2,
+  "games": [
+    {
+      "id": "generic-dx11",
+      "name": "Generic DirectX 11 game",
+      "notes": "Default recipe: Windows 10, DXVK on, shared 64-bit prefix."
+    },
+    {
+      "id": "generic-dx9",
+      "name": "Generic DirectX 9 game",
+      "graphics_api": "d3d9",
+      "notes": "Older 64-bit DX9 titles. DXVK handles d3d9."
+    },
+    {
+      "id": "generic-dx9-32",
+      "name": "Generic 32-bit DirectX 9 game",
+      "graphics_api": "d3d9",
+      "arch": "win32",
+      "windows_version": "win7",
+      "notes": "32-bit DX9 titles from the 2005-2012 era. Uses a 32-bit prefix."
+    },
+    {
+      "id": "generic-dx8",
+      "name": "Generic DirectX 8 game",
+      "graphics_api": "d3d8",
+      "arch": "win32",
+      "windows_version": "winxp",
+      "notes": "DXVK's d3d8 maps onto its d3d9. 32-bit prefix, Windows XP reported."
+    },
+    {
+      "id": "generic-wined3d",
+      "name": "Generic game (no DXVK)",
+      "dxvk": false,
+      "notes": "Uses Wine's built-in wined3d (OpenGL). Try this when DXVK fails to create a device."
+    },
+    {
+      "id": "generic-opengl",
+      "name": "Generic OpenGL game",
+      "dxvk": false,
+      "graphics_api": "opengl",
+      "notes": "OpenGL titles don't need DXVK."
+    },
+    {
+      "id": "skyrim-se",
+      "name": "The Elder Scrolls V: Skyrim Special Edition",
+      "store": "Steam",
+      "env": {
+        "DXVK_ASYNC": "1"
+      },
+      "notes": "Launch SkyrimSE.exe directly to skip the launcher window if it renders blank."
+    },
+    {
+      "id": "fallout-4",
+      "name": "Fallout 4",
+      "store": "Steam",
+      "notes": "Cap FPS at 60 in Fallout4Prefs.ini; physics is tied to frame rate."
+    },
+    {
+      "id": "fallout-nv",
+      "name": "Fallout: New Vegas",
+      "store": "Steam",
+      "arch": "win32",
+      "graphics_api": "d3d9",
+      "windows_version": "win7",
+      "notes": "32-bit DX9. Large-address-aware patch helps with crashes."
+    },
+    {
+      "id": "witcher-3",
+      "name": "The Witcher 3: Wild Hunt",
+      "store": "GOG",
+      "notes": "Use the DX11 executable (bin/x64), not DX12."
+    },
+    {
+      "id": "dark-souls-3",
+      "name": "Dark Souls III",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Play offline; online play uses Steam's network layer only."
+    },
+    {
+      "id": "sekiro",
+      "name": "Sekiro: Shadows Die Twice",
+      "store": "Steam"
+    },
+    {
+      "id": "mass-effect-le",
+      "name": "Mass Effect Legendary Edition",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Point the launcher at the game exe, not the EA app."
+    },
+    {
+      "id": "hollow-knight",
+      "name": "Hollow Knight",
+      "store": "Steam",
+      "notes": "Unity title; a native macOS build also exists."
+    },
+    {
+      "id": "celeste",
+      "name": "Celeste",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false,
+      "notes": "FNA/OpenGL. A native macOS build also exists."
+    },
+    {
+      "id": "hades",
+      "name": "Hades",
+      "store": "Steam",
+      "notes": "Pick the DX11 renderer if offered a choice."
+    },
+    {
+      "id": "terraria",
+      "name": "Terraria",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false,
+      "dll_overrides": {
+        "xaudio2_7": "b"
+      }
+    },
+    {
+      "id": "undertale",
+      "name": "Undertale",
+      "store": "Steam",
+      "arch": "win32",
+      "graphics_api": "d3d9",
+      "windows_version": "win7"
+    },
+    {
+      "id": "half-life-2",
+      "name": "Half-Life 2",
+      "store": "Steam",
+      "arch": "win32",
+      "graphics_api": "d3d9",
+      "windows_version": "win7",
+      "args": [
+        "-dxlevel",
+        "95"
+      ]
+    },
+    {
+      "id": "portal-2",
+      "name": "Portal 2",
+      "store": "Steam",
+      "arch": "win32",
+      "graphics_api": "d3d9",
+      "windows_version": "win7"
+    },
+    {
+      "id": "gta-san-andreas",
+      "name": "Grand Theft Auto: San Andreas (2005 PC)",
+      "arch": "win32",
+      "graphics_api": "d3d9",
+      "windows_version": "winxp",
+      "dpi": 96,
+      "notes": "Original PC release. Set 'Frame limiter' on."
+    },
+    {
+      "id": "max-payne-2",
+      "name": "Max Payne 2",
+      "arch": "win32",
+      "graphics_api": "d3d8",
+      "windows_version": "winxp",
+      "notes": "DX8 title; DXVK's d3d8 path."
+    },
+    {
+      "id": "age-of-empires-2-de",
+      "name": "Age of Empires II: Definitive Edition",
+      "store": "Steam",
+      "own_prefix": true,
+      "dll_overrides": {
+        "vcruntime140_1": "n,b"
+      },
+      "notes": "Install the VC++ 2019 runtime into the prefix first."
+    },
+    {
+      "id": "disco-elysium",
+      "name": "Disco Elysium",
+      "store": "GOG"
+    },
+    {
+      "id": "cuphead",
+      "name": "Cuphead",
+      "store": "Steam"
+    },
+    {
+      "id": "subnautica",
+      "name": "Subnautica",
+      "store": "Steam",
+      "env": {
+        "DXVK_ASYNC": "1"
+      }
+    },
+    {
+      "id": "darkest-dungeon",
+      "name": "Darkest Dungeon",
+      "store": "GOG",
+      "graphics_api": "opengl",
+      "dxvk": false
+    },
+    {
+      "id": "stardew-valley",
+      "name": "Stardew Valley",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false,
+      "notes": "A native macOS build also exists."
+    },
+    {
+      "id": "divinity-os2",
+      "name": "Divinity: Original Sin 2",
+      "store": "GOG",
+      "own_prefix": true,
+      "notes": "Launch the DX11 exe (bin/EoCApp.exe)."
+    },
+    {
+      "id": "nier-automata",
+      "name": "NieR:Automata",
+      "store": "Steam",
+      "dpi": 96
+    }
+  ]
+}

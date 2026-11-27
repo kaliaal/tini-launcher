@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:">
+  <title>Settings - tini launcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="martini-menu">
+    <ul>
+      <li><a href="index.html">Library</a></li>
+      <li><a href="compat.html">Compatibility</a></li>
+      <li><a href="settings.html" class="active">Settings</a></li>
+      <li><a href="#" id="exitLink">Exit</a></li>
+    </ul>
+  </nav>
+
+  <main class="page">
+    <h1>Settings</h1>
+    <form id="settingsForm" class="settings">
+      <label for="dpiSlider">DPI (display scaling): <span id="dpiValue">96</span></label>
+      <input type="range" id="dpiSlider" min="72" max="288" step="24" value="96">
+      <p class="hint">Used for games whose preset doesn't set its own DPI. 96 is 100%, 144 is 150%.</p>
+
+      <label class="checkbox">
+        <input type="checkbox" id="retinaToggle">
+        Retina mode (render at full Retina resolution)
+      </label>
+
+      <label for="hudSelect">DXVK overlay</label>
+      <select id="hudSelect">
+        <option value="0">Off</option>
+        <option value="fps">FPS</option>
+        <option value="fps,frametimes">FPS and frame times</option>
+        <option value="full">Everything</option>
+      </select>
+
+      <label for="winePath">Wine binary (leave empty to find it automatically)</label>
+      <input type="text" id="winePath" placeholder="/opt/homebrew/bin/wine64">
+
+      <label for="pythonPath">Python 3 (leave empty for python3 on PATH)</label>
+      <input type="text" id="pythonPath" placeholder="python3">
+
+      <button id="saveSettings" type="submit">Save</button>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

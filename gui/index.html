@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:">
+  <title>tini launcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="splash-screen">
+  <div class="splash-center">
+    <img id="glass" src="assets/tiniglass.svg" alt="Martini glass">
+    <h1 id="launcher-name"><span>tini</span> <span>launcher</span></h1>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <nav id="martini-menu">
+    <ul>
+      <li><a href="index.html" class="active">Library</a></li>
+      <li><a href="compat.html">Compatibility</a></li>
+      <li><a href="settings.html">Settings</a></li>
+      <li><a href="#" id="exitLink">Exit</a></li>
+    </ul>
+  </nav>
+
+  <main class="library">
+    <section id="gameselect">
+      <div class="library-toolbar">
+        <input id="search" type="search" placeholder="Search games" aria-label="Search games">
+        <label class="checkbox"><input type="checkbox" id="showUnsupported"> Show unsupported</label>
+      </div>
+      <ul class="game-list" id="gameList" aria-label="Game library"></ul>
+    </section>
+
+    <aside id="detail" class="detail" hidden>
+      <h2 id="detailName"></h2>
+      <p id="detailNotes" class="notes"></p>
+      <dl id="detailFacts" class="facts"></dl>
+      <div id="exeRow" class="exe-row">
+        <button id="chooseExe" class="pill small">Choose .exe</button>
+        <span id="exePath" class="exe-path">No executable chosen</span>
+      </div>
+      <button id="launchBtn">Launch Game</button>
+      <p id="statusMessage" role="status"></p>
+      <pre id="log" class="log" aria-label="Launch log"></pre>
+    </aside>
+  </main>
+</div>
+
+<script src="common.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
