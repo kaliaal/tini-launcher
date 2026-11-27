@@ -118,6 +118,12 @@ def test_rejected_reports_are_dropped_not_retried(env, fake_api):
     assert list(telemetry.outbox_dir().glob("*.json")) == []
 
 
+def test_nothing_sent_after_switching_off(env, fake_api):
+    _queue_one(env)
+    assert telemetry.flush({"telemetry": False, "api_url": fake_api["url"]})["sent"] == 0
+    assert fake_api["requests"] == []
+
+
 def test_offline_keeps_report(env):
     _queue_one(env)
     settings = {"telemetry": True, "api_url": "http://127.0.0.1:9"}  # nothing listens

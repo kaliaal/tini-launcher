@@ -52,6 +52,47 @@ python3 -m tini launch generic-dx11 ~/Games/Whatever/game.exe --dry-run
 
 More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Community compatibility (AWS, opt-in)
+
+"ProtonDB, but automated, for Apple Silicon." With the user's permission,
+every launch reports whether it worked; an AWS service diagnoses crash
+logs, keeps a score per game, per chip family and per set of settings,
+and gives the next person the settings that worked best on their chip.
+Both switches are off by default ([what's sent](docs/cloud/PRIVACY.md)).
+
+```mermaid
+flowchart LR
+  L[tini launcher] -- "launch" --> W[watcher<br/>waits for exit]
+  W --> O[(outbox<br/>on disk)]
+  O -- "POST /v1/reports" --> G[API Gateway<br/>HTTP API]
+  L -- "GET /v1/presets/{game}<br/>first launch" --> G
+  G --> I[Lambda ingest<br/>validate, scrub, classify]
+  G --> P[Lambda presets<br/>Wilson-score ranking]
+  I -- transaction --> D[(DynamoDB<br/>per game, chip, config)]
+  I --> S[(S3<br/>scrubbed reports, 90 days)]
+  P -- query --> D
+  I -.-> C[CloudWatch<br/>dashboard + alarms]
+```
+
+| | |
+|---|---|
+| Architecture and API | [docs/cloud/ARCHITECTURE.md](docs/cloud/ARCHITECTURE.md) |
+| Deploy to your own account | [docs/cloud/DEPLOY.md](docs/cloud/DEPLOY.md) |
+| Cost at 10 / 1k / 100k users | [docs/cloud/COST.md](docs/cloud/COST.md) |
+| Design decisions (serverless, keys, privacy, retries, IAM) | [docs/adr/](docs/adr/README.md) |
+| Privacy: what is and isn't sent | [docs/cloud/PRIVACY.md](docs/cloud/PRIVACY.md) |
+
+Try the whole loop locally, no AWS account needed:
+
+```sh
+pip install -r cloud/requirements-dev.txt
+python3 cloud/local_server.py     # real Lambda handlers, in-memory DynamoDB/S3
+# Settings > Community API URL: http://127.0.0.1:8787, tick both boxes
+```
+
+Status: the stack synthesizes and every path is tested locally; it has
+not been deployed or used by real players yet.
+
 ## Repository layout
 
 | Path | What it is |
@@ -64,6 +105,9 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `native/tini_helper.c` | Host-side C helper: system info via sysctl, detached launching |
 | `native/win/system_info.c` | Windows-side probe that runs inside a prefix and reports what a game sees |
 | `dxvk/` | DXVK 2.6.2 DLLs (`x64/`, `x32/`) |
+| `cloud/lambda/` | Compatibility service Lambda code (ingest, presets, classifier, scoring) |
+| `cloud/infra/` | AWS CDK app (Python): API Gateway, Lambda, DynamoDB, S3, CloudWatch |
+| `cloud/tests/` | moto handler tests, CDK assertion tests, end-to-end loop |
 | `scripts/setup-macos.sh` | One-shot setup |
 | `docs/` | Architecture, adding games, troubleshooting, anti-cheat policy |
 
@@ -79,9 +123,12 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Tests
 
 ```sh
-cd backend && python3 -m pytest -q     # 33 tests, ~2 s, no Wine needed
+cd backend && python3 -m pytest -q     # launcher: 56 tests, no Wine needed
+python3 -m pytest -q cloud/tests        # service: 55 tests (pip install -r cloud/requirements-dev.txt)
 cd gui && npm run check                 # syntax-check the GUI scripts
 ```
+
+CI (`.github/workflows/ci.yml`) runs all of these plus `cdk synth`.
 
 ## Docs
 
@@ -89,6 +136,7 @@ cd gui && npm run check                 # syntax-check the GUI scripts
 * [Adding a game](docs/ADDING_GAMES.md)
 * [Troubleshooting](docs/TROUBLESHOOTING.md)
 * [Anti-cheat and unsupported games](docs/ANTI_CHEAT.md)
+* [Community compatibility service](docs/cloud/ARCHITECTURE.md)
 * [Changelog](CHANGELOG.md)
 
 ## Licenses

@@ -1,6 +1,6 @@
 {
   "name": "tini-launcher",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Run Windows games on macOS through Wine and DXVK",
   "main": "main.js",
   "private": true,

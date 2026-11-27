@@ -37,6 +37,12 @@
       "name": "Rainbow Six Siege",
       "anti_cheat": "BattlEye, Wine support not enabled by the publisher",
       "reason": "BattlEye, Wine support not enabled by the publisher. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+    },
+    {
+      "id": "gta-online",
+      "name": "Grand Theft Auto V / GTA Online",
+      "anti_cheat": "BattlEye; Rockstar ended Linux and Steam Deck support in 2024",
+      "reason": "BattlEye; Rockstar ended Linux and Steam Deck support in 2024. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
     }
   ]
 }

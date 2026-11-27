@@ -259,8 +259,8 @@ def flush(settings: dict, now: float | None = None) -> dict:
     """Upload queued reports. Returns counts for the CLI."""
     url = api_url(settings)
     stats = {"sent": 0, "dropped": 0, "waiting": 0}
-    if not url:
-        return stats
+    if not url or not enabled(settings):
+        return stats  # switched off: queued reports stay on disk, unsent
     now = now if now is not None else time.time()
     for path in sorted(outbox_dir().glob("*.json")):
         try:

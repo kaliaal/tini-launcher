@@ -1,0 +1,97 @@
+# Deploying the compatibility service to your AWS account
+
+Nothing in this repo has been deployed yet. These are the steps to do it
+with your own account. Expect about 20 minutes the first time, most of it
+account setup. The stack costs about $1–2 a month while nobody uses it
+(less on the free tier; see [COST.md](COST.md)).
+
+## 0. Try it locally first (no AWS account)
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r cloud/requirements-dev.txt
+python3 -m pytest -q backend cloud/tests      # all tests, including the full loop
+python3 cloud/local_server.py                 # API on http://127.0.0.1:8787
+```
+
+In the launcher: Settings, tick both community boxes, API URL
+`http://127.0.0.1:8787`, Save. Launch a game. When it exits, the Library
+shows "Last launch" and, for a crash, "Likely cause" and "Try".
+
+## 1. Account and credentials (once)
+
+1. Create an AWS account, turn on MFA for the root user, and don't use
+   root for anything else.
+2. In **IAM Identity Center**, create a user for yourself with the
+   `AdministratorAccess` permission set (you need broad rights to bootstrap
+   CDK; the stack itself is least-privilege).
+3. On your Mac:
+   ```sh
+   brew install awscli node
+   aws configure sso            # pick the account, the permission set, a region (e.g. us-east-1)
+   aws sso login --profile <profile>
+   export AWS_PROFILE=<profile>
+   aws sts get-caller-identity  # should print your account id
+   ```
+
+Never put access keys in this repo, in `cdk.json`, or in CI.
+
+## 2. Bootstrap CDK (once per account and region)
+
+```sh
+cd cloud/infra
+pip install -r requirements.txt
+npx aws-cdk@2.1149.0 bootstrap
+```
+
+## 3. Deploy
+
+```sh
+npx aws-cdk@2.1149.0 diff                                    # read what will be created
+npx aws-cdk@2.1149.0 deploy -c alertEmail=you@example.com    # ~3 minutes
+```
+
+`alertEmail` is optional but recommended: it subscribes you to the alarms
+and creates a $10/month budget alert (`-c monthlyBudgetUsd=5` to change).
+AWS e-mails a confirmation link for the alarm subscription; click it.
+
+The deploy prints:
+
+```
+TiniCompat-dev.ApiUrl = https://abc123.execute-api.us-east-1.amazonaws.com
+TiniCompat-dev.DashboardName = tini-compat-dev
+```
+
+## 4. Point the launcher at it
+
+Settings → Community compatibility → paste `ApiUrl`, tick the boxes, Save.
+Or from the terminal: `TINI_API_URL=https://... python3 -m tini telemetry status`.
+
+Smoke test without the launcher:
+
+```sh
+curl -s "$API/v1/presets/skyrim-se?chip=apple-m2"
+# {"game_id": "skyrim-se", "chip": "apple-m2", "basis": null, "config": null, ...}
+```
+
+## 5. Look at it
+
+* CloudWatch → Dashboards → `tini-compat-dev`.
+* S3 → the `ReportsBucketName` output → `reports/`.
+* DynamoDB → the `TableName` output → Explore items.
+
+## 6. Tear down
+
+```sh
+npx aws-cdk@2.1149.0 destroy
+```
+
+The default `dev` stage deletes the table and empties and deletes the
+bucket. Deploy with `-c stage=prod` to keep both (and point-in-time
+recovery) when the stack is destroyed.
+
+## Optional: deploy from GitHub Actions
+
+CI only runs `cdk synth`, which needs no credentials. To deploy from CI
+later, use GitHub's OIDC provider and an IAM role that trusts only this
+repository's main branch, instead of stored access keys.

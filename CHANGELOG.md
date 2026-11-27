@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 (2026-11-27): community compatibility service
+
+### Added
+* Opt-in community compatibility service on AWS (`cloud/`): API Gateway
+  HTTP API, two arm64 Python Lambdas, a single DynamoDB table, a private
+  S3 bucket, CloudWatch dashboard and alarms, optional budget alert, all
+  in one CDK stack.
+* Crash classification into 11 failure patterns with suggested fixes.
+* Settings ranked per game, per chip family, by Wilson score lower bound.
+* Launcher: "Send anonymous launch results" and "Use community presets"
+  (both off by default), outbox with retries, detached watcher that
+  reports the exit, last launch and likely cause in the Library.
+* `tini telemetry status|flush|forget|last` and `tini community show|refresh|clear`.
+* `cloud/local_server.py` to run the service locally against moto.
+* Docs: cloud architecture, deploy guide, cost estimate, privacy,
+  design decision records.
+* GitHub Actions CI.
+* GTA V / GTA Online listed as unsupported (BattlEye).
+
 ## 2.0.0 (2026-11-27): rebuild
 
 Rebuilt after most of the project was lost. Recovered: the Electron GUI

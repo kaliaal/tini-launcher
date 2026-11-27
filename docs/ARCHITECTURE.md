@@ -1,5 +1,9 @@
 # Architecture
 
+This page covers the launcher on the Mac. The optional AWS service that
+collects launch results and serves community presets is in
+[cloud/ARCHITECTURE.md](cloud/ARCHITECTURE.md).
+
 tini launcher has three layers. Each one can be used on its own.
 
 1. **GUI** (`gui/`, Electron). Shows the library, remembers each game's
