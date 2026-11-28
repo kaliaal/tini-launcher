@@ -12,6 +12,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   const exePathLabel = document.getElementById('exePath');
   const statusText = document.getElementById('statusMessage');
   const logBox = document.getElementById('log');
+  const detailEmpty = document.getElementById('detailEmpty');
+  const countText = document.getElementById('libraryCount');
 
   let games = [];
   let settings = {};
@@ -65,6 +67,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       list.append(item);
     }
     if (visible.length === 0) list.append(el('li', { class: 'empty' }, 'No games match.'));
+    const supported = games.filter((g) => g.status !== 'unsupported').length;
+    countText.textContent = `${supported} presets · showing ${visible.length}`;
   }
 
   function fact(label, value) {
@@ -75,6 +79,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     selected = game;
     render();
     detail.hidden = false;
+    detailEmpty.hidden = true;
     logBox.textContent = '';
     statusText.textContent = '';
     document.getElementById('detailName').textContent = game.name;

@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
-  <circle cx="16" cy="16" r="13" fill="#f3d34a" stroke="#c9a520" stroke-width="2"/>
-  <circle cx="16" cy="16" r="9" fill="#fbe98a"/>
-  <g stroke="#f3d34a" stroke-width="1.5">
-    <line x1="16" y1="7" x2="16" y2="25"/><line x1="7" y1="16" x2="25" y2="16"/>
-    <line x1="9.6" y1="9.6" x2="22.4" y2="22.4"/><line x1="22.4" y1="9.6" x2="9.6" y2="22.4"/>
+  <circle cx="16" cy="16" r="14" fill="#f2d24b"/>
+  <circle cx="16" cy="16" r="11.5" fill="#fff6cf"/>
+  <g fill="#f7dd63">
+    <path d="M16 16 L16 5.5 A10.5 10.5 0 0 1 23.4 8.6 Z"/>
+    <path d="M16 16 L24.4 9.6 A10.5 10.5 0 0 1 26.5 16 Z" transform="rotate(30 16 16)"/>
+    <path d="M16 16 L16 5.5 A10.5 10.5 0 0 1 23.4 8.6 Z" transform="rotate(90 16 16)"/>
+    <path d="M16 16 L16 5.5 A10.5 10.5 0 0 1 23.4 8.6 Z" transform="rotate(150 16 16)"/>
+    <path d="M16 16 L16 5.5 A10.5 10.5 0 0 1 23.4 8.6 Z" transform="rotate(210 16 16)"/>
+    <path d="M16 16 L16 5.5 A10.5 10.5 0 0 1 23.4 8.6 Z" transform="rotate(270 16 16)"/>
   </g>
+  <circle cx="16" cy="16" r="1.6" fill="#fff6cf"/>
+  <circle cx="16" cy="16" r="14" fill="none" stroke="#d4ae22" stroke-width="1.5"/>
 </svg>

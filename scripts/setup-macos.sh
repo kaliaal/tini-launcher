@@ -42,7 +42,14 @@ step "Native helper"
 make -C "$ROOT/native" universal
 
 step "GUI dependencies"
-(cd "$ROOT/gui" && npm ci --no-audit --no-fund)
+# npm ci wipes node_modules first, which would also delete an Electron that
+# was extracted by hand (needed when npm blocks install scripts). Skip it
+# when Electron is already in place.
+if [[ -f "$ROOT/gui/node_modules/electron/path.txt" && -d "$ROOT/gui/node_modules/electron/dist" ]]; then
+  echo "found Electron $(cat "$ROOT/gui/node_modules/electron/package.json" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')"
+else
+  (cd "$ROOT/gui" && npm ci --no-audit --no-fund)
+fi
 
 step "Self-check"
 (cd "$ROOT/backend" && python3 -m tini dxvk verify && python3 -m tini info)

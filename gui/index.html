@@ -5,36 +5,86 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:">
   <title>tini launcher</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div id="splash-screen">
   <div class="splash-center">
-    <img id="glass" src="assets/tiniglass.svg" alt="Martini glass">
+    <!-- Drawn inline so the pour can be animated from style.css. -->
+    <svg id="glass" class="pour" viewBox="0 0 124 150" role="img" aria-label="Martini glass">
+      <defs>
+        <linearGradient id="sp-gin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8f1f2" stop-opacity="0.95"/>
+          <stop offset="1" stop-color="#9fb6bd" stop-opacity="0.9"/>
+        </linearGradient>
+        <linearGradient id="sp-chrome" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7f8f97"/>
+          <stop offset="0.45" stop-color="#f4f7f8"/>
+          <stop offset="1" stop-color="#8d9ca3"/>
+        </linearGradient>
+        <radialGradient id="sp-olive" cx="0.38" cy="0.35" r="0.7">
+          <stop offset="0" stop-color="#b9c96a"/>
+          <stop offset="1" stop-color="#5e6b26"/>
+        </radialGradient>
+        <clipPath id="sp-bowl"><path d="M16 30 L104 30 L60 80 Z"/></clipPath>
+      </defs>
+      <g clip-path="url(#sp-bowl)">
+        <rect class="gin" x="0" y="30" width="120" height="50" fill="url(#sp-gin)"/>
+      </g>
+      <g class="olive-pick">
+        <line x1="88" y1="4" x2="50" y2="62" stroke="#c9a227" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="66" cy="38" rx="10" ry="8.5" transform="rotate(-56 66 38)" fill="url(#sp-olive)"/>
+        <circle cx="61.5" cy="44.5" r="3" fill="#d2553d"/>
+      </g>
+      <path d="M8 20 L112 20 L60 84 Z" fill="none" stroke="url(#sp-chrome)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M22 26 L56 70" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+      <g class="twist" transform="translate(104 21)">
+        <circle r="10" fill="#f2d24b"/>
+        <circle r="8" fill="#fff6cf"/>
+        <g stroke="#f2d24b" stroke-width="1.3"><line x1="0" y1="-8" x2="0" y2="8"/><line x1="-8" y1="0" x2="8" y2="0"/><line x1="-5.7" y1="-5.7" x2="5.7" y2="5.7"/><line x1="5.7" y1="-5.7" x2="-5.7" y2="5.7"/></g>
+      </g>
+      <rect x="58" y="83" width="4" height="50" rx="2" fill="url(#sp-chrome)"/>
+      <ellipse cx="60" cy="137" rx="27" ry="5.5" fill="url(#sp-chrome)"/>
+    </svg>
     <h1 id="launcher-name"><span>tini</span> <span>launcher</span></h1>
+    <p class="splash-tag">Windows games, served on macOS</p>
   </div>
 </div>
 
 <div id="app" hidden>
   <nav id="martini-menu">
+    <div class="brand">
+      <img src="assets/tiniglass.svg" alt="">
+      <span class="brand-name">tini <em>launcher</em></span>
+    </div>
     <ul>
       <li><a href="index.html" class="active">Library</a></li>
       <li><a href="compat.html">Compatibility</a></li>
       <li><a href="settings.html">Settings</a></li>
-      <li><a href="#" id="exitLink">Exit</a></li>
+      <li class="exit"><a href="#" id="exitLink">Exit</a></li>
     </ul>
   </nav>
 
   <main class="library">
     <section id="gameselect">
+      <header class="page-head">
+        <h1>Library</h1>
+        <p class="subtitle" id="libraryCount"></p>
+      </header>
       <div class="library-toolbar">
         <input id="search" type="search" placeholder="Search games" aria-label="Search games">
         <label class="checkbox"><input type="checkbox" id="showUnsupported"> Show unsupported</label>
       </div>
       <ul class="game-list" id="gameList" aria-label="Game library"></ul>
     </section>
+
+    <aside id="detailEmpty" class="detail empty-state">
+      <img src="assets/tiniglass.svg" alt="">
+      <h2>Pick a game</h2>
+      <p class="notes">Choose a title from the list to see its Wine recipe, then point it at the game's .exe.</p>
+    </aside>
 
     <aside id="detail" class="detail" hidden>
       <h2 id="detailName"></h2>
@@ -44,7 +94,7 @@
         <button id="chooseExe" class="pill small">Choose .exe</button>
         <span id="exePath" class="exe-path">No executable chosen</span>
       </div>
-      <button id="launchBtn">Launch Game</button>
+      <button id="launchBtn"><img src="assets/olive.svg" alt=""> Launch Game</button>
       <p id="statusMessage" role="status"></p>
       <pre id="log" class="log" aria-label="Launch log"></pre>
     </aside>

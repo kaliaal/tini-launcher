@@ -103,7 +103,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 560,
     title: 'tini launcher',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#0e1217',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

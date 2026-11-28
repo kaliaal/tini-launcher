@@ -5,22 +5,29 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:">
   <title>Settings - tini launcher</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <nav id="martini-menu">
+    <div class="brand">
+      <img src="assets/tiniglass.svg" alt="">
+      <span class="brand-name">tini <em>launcher</em></span>
+    </div>
     <ul>
       <li><a href="index.html">Library</a></li>
       <li><a href="compat.html">Compatibility</a></li>
       <li><a href="settings.html" class="active">Settings</a></li>
-      <li><a href="#" id="exitLink">Exit</a></li>
+      <li class="exit"><a href="#" id="exitLink">Exit</a></li>
     </ul>
   </nav>
 
   <main class="page">
-    <h1>Settings</h1>
-    <form id="settingsForm" class="settings">
+    <header class="page-head">
+      <h1>Settings</h1>
+      <p class="subtitle">Applied the next time you launch a game.</p>
+    </header>
+    <form id="settingsForm" class="settings panel">
       <label for="dpiSlider">DPI (display scaling): <span id="dpiValue">96</span></label>
       <input type="range" id="dpiSlider" min="72" max="288" step="24" value="96">
       <p class="hint">Used for games whose preset doesn't set its own DPI. 96 is 100%, 144 is 150%.</p>

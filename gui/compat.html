@@ -5,30 +5,40 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:">
   <title>Compatibility - tini launcher</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <nav id="martini-menu">
+    <div class="brand">
+      <img src="assets/tiniglass.svg" alt="">
+      <span class="brand-name">tini <em>launcher</em></span>
+    </div>
     <ul>
       <li><a href="index.html">Library</a></li>
       <li><a href="compat.html" class="active">Compatibility</a></li>
       <li><a href="settings.html">Settings</a></li>
-      <li><a href="#" id="exitLink">Exit</a></li>
+      <li class="exit"><a href="#" id="exitLink">Exit</a></li>
     </ul>
   </nav>
 
   <main class="page">
-    <h1>Compatibility</h1>
+    <header class="page-head">
+      <h1>Compatibility</h1>
+      <p class="subtitle">What tini found on this Mac, and the Wine prefixes it manages.</p>
+    </header>
     <ul id="warnings" class="warnings"></ul>
 
-    <h2>This Mac</h2>
-    <dl id="system" class="facts">Checking…</dl>
+    <section class="panel">
+      <h2>This Mac</h2>
+      <dl id="system" class="facts">Checking…</dl>
+    </section>
 
-    <h2>Wine prefixes</h2>
-    <ul id="prefixes" class="prefix-list"></ul>
-
-    <button id="openLogs" class="pill small">Open logs folder</button>
+    <section class="panel">
+      <h2>Wine prefixes</h2>
+      <ul id="prefixes" class="prefix-list"></ul>
+      <button id="openLogs" class="pill small">Open logs folder</button>
+    </section>
   </main>
 
   <script src="common.js"></script>

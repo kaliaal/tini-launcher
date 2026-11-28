@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.0 (2026-11-28): martini theme
+
+### Changed
+* GUI restyled as a martini lounge: midnight background with a faint
+  art-deco pattern, frosted-glass cards, chrome menu pills (the original
+  slate-to-silver gradient), olive-green actions, lemon highlights.
+* Animated splash: the glass fills, the olive drops in, a lemon wheel lands
+  on the rim. Respects "reduce motion" in macOS accessibility settings.
+* Menu bar with the tini glass as a brand mark; Exit moved to the right.
+* Library shows the preset count and a "Pick a game" panel before anything
+  is selected. Compatibility and Settings content sits in cards.
+* New SVG art: martini glass, lemon wheel, olive on a pick, deco pattern
+  (`gui/assets/README.md` says how to swap in PNGs).
+* Window background is dark from the first frame (no white flash).
+
+### Fixed
+* `scripts/setup-macos.sh` no longer runs `npm ci` when Electron is already
+  installed, so a hand-extracted Electron is not wiped on re-run.
+
 ## 2.1.0 (2026-11-27): community compatibility service
 
 ### Added
