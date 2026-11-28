@@ -7,6 +7,13 @@
 
 Plus CloudWatch log groups with retention, a dashboard, alarms to an SNS
 topic, and (with an alert e-mail) an AWS Budgets alert.
+
+With -c aiDiagnosis=true, crashes the regex patterns don't recognise also
+get an AI diagnosis (docs/adr/0006-ai-crash-diagnosis.md):
+
+    ingest ──(unknown, not cached)──▶ SQS ──▶ Lambda diagnose ──▶ Amazon Bedrock (Claude Haiku)
+                                      └─▶ DLQ (alarmed)   └──▶ DynamoDB DIAG#<signature>
+    GET /v1/diagnoses/{signature} ──▶ Lambda diagnosis-read ──▶ DynamoDB (read only)
 """
 
 from __future__ import annotations
@@ -26,19 +33,27 @@ from aws_cdk import (
     aws_dynamodb as dynamodb,
     aws_iam as iam,
     aws_lambda as lambda_,
+    aws_lambda_event_sources as event_sources,
     aws_logs as logs,
     aws_s3 as s3,
     aws_sns as sns,
     aws_sns_subscriptions as subs,
+    aws_sqs as sqs,
 )
 from constructs import Construct
 
 LAMBDA_DIR = Path(__file__).resolve().parents[1] / "lambda"
+# Built by cloud/scripts/build_ai_layer.sh; only needed with aiDiagnosis on.
+AI_LAYER_DIR = Path(__file__).resolve().parents[1] / "build" / "ai-layer"
+DEFAULT_AI_MODEL = "anthropic.claude-haiku-5-5"
 
 
 class CompatStack(Stack):
     def __init__(self, scope: Construct, cid: str, *, stage: str = "dev",
-                 alert_email: str = "", monthly_budget_usd: float = 10, **kwargs) -> None:
+                 alert_email: str = "", monthly_budget_usd: float = 10,
+                 ai_diagnosis: bool = False, ai_daily_cap: int = 100,
+                 ai_model_id: str = DEFAULT_AI_MODEL, ai_layer_dir: str | None = None,
+                 **kwargs) -> None:
         super().__init__(scope, cid, **kwargs)
         prod = stage == "prod"
         # dev: `cdk destroy` removes everything. prod: data survives it.
@@ -73,7 +88,8 @@ class CompatStack(Stack):
         # ---- Functions ---------------------------------------------------
         code = lambda_.Code.from_asset(str(LAMBDA_DIR), exclude=["**/__pycache__", "*.pyc"])
 
-        def function(name: str, handler: str, env: dict) -> lambda_.Function:
+        def function(name: str, handler: str, env: dict, timeout_s: int = 10,
+                     layers: list | None = None) -> lambda_.Function:
             log_group = logs.LogGroup(
                 self, f"{name}Logs",
                 retention=logs.RetentionDays.ONE_MONTH,
@@ -86,9 +102,10 @@ class CompatStack(Stack):
                 handler=handler,
                 code=code,
                 memory_size=256,
-                timeout=Duration.seconds(10),
+                timeout=Duration.seconds(timeout_s),
                 environment={"TABLE_NAME": table.table_name, **env},
                 log_group=log_group,
+                layers=layers,
             )
 
         ingest = function("IngestFn", "compat.handlers.ingest", {
@@ -113,6 +130,13 @@ class CompatStack(Stack):
             resources=[table.table_arn],
         ))
 
+        # ---- AI diagnosis (opt-in) ----------------------------------------
+        ai_parts = None
+        if ai_diagnosis:
+            ai_parts = self._ai_diagnosis(function, table, ingest, removal,
+                                          ai_daily_cap, ai_model_id,
+                                          Path(ai_layer_dir) if ai_layer_dir else AI_LAYER_DIR)
+
         # ---- API ---------------------------------------------------------
         api = apigw.HttpApi(
             self, "Api",
@@ -131,6 +155,10 @@ class CompatStack(Stack):
                        integration=integrations.HttpLambdaIntegration("IngestInt", ingest))
         api.add_routes(path="/v1/presets/{game}", methods=[apigw.HttpMethod.GET],
                        integration=integrations.HttpLambdaIntegration("PresetsInt", presets))
+        if ai_parts:
+            api.add_routes(path="/v1/diagnoses/{signature}", methods=[apigw.HttpMethod.GET],
+                           integration=integrations.HttpLambdaIntegration(
+                               "DiagnosisInt", ai_parts["read"]))
 
         # ---- Monitoring --------------------------------------------------
         topic = sns.Topic(self, "AlarmTopic", display_name="tini compat alarms")
@@ -169,6 +197,16 @@ class CompatStack(Stack):
                      alarm_description="Ingest p95 duration over 3 s for 15 minutes",
                      treat_missing_data=cw.TreatMissingData.NOT_BREACHING),
         ]
+        if ai_parts:
+            alarms.append(cw.Alarm(
+                self, "DiagnoseDlqNotEmpty",
+                metric=ai_parts["dlq"].metric_approximate_number_of_messages_visible(
+                    period=five_min, statistic="Maximum"),
+                threshold=0, evaluation_periods=1,
+                comparison_operator=cw.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                alarm_description="AI diagnosis messages failed 3 times (Bedrock down, "
+                                  "throttled, or model access missing)",
+                treat_missing_data=cw.TreatMissingData.NOT_BREACHING))
         for alarm in alarms:
             alarm.add_alarm_action(cw_actions.SnsAction(topic))
 
@@ -212,6 +250,34 @@ class CompatStack(Stack):
                            width=12),
         )
 
+        if ai_parts:
+            worker = ai_parts["worker"]
+            dash.add_widgets(
+                cw.GraphWidget(title="AI model calls (hourly)",
+                               left=[cw.Metric(namespace="TiniCompat", metric_name="AiCalls",
+                                               statistic="Sum", period=Duration.hours(1))],
+                               right=[ai_parts["dlq"].metric_approximate_number_of_messages_visible(
+                                   period=five_min, label="DLQ depth")],
+                               width=8),
+                cw.LogQueryWidget(
+                    title="AI diagnosis outcomes and tokens",
+                    log_group_names=[worker.log_group.log_group_name],
+                    query_lines=[
+                        "filter ispresent(ai_outcome)",
+                        "stats count(*) as n, sum(input_tokens) as input_tok, "
+                        "sum(output_tokens) as output_tok by ai_outcome",
+                    ],
+                    view=cw.LogQueryVisualizationType.TABLE, width=8),
+                cw.LogQueryWidget(
+                    title="Unknown crashes: AI cache use",
+                    log_group_names=[ingest.log_group.log_group_name],
+                    query_lines=[
+                        "filter pattern = 'none' and ai != 'none'",
+                        "stats count(*) as reports by ai",
+                    ],
+                    view=cw.LogQueryVisualizationType.TABLE, width=8),
+            )
+
         # ---- Cost guard --------------------------------------------------
         # Account-wide on purpose: on a personal account any surprise spend
         # matters, not only this stack's. Alerts at 80% actual or forecast.
@@ -239,3 +305,66 @@ class CompatStack(Stack):
         CfnOutput(self, "DashboardName", value=dash.dashboard_name)
         CfnOutput(self, "ReportsBucketName", value=bucket.bucket_name)
         CfnOutput(self, "TableName", value=table.table_name)
+        CfnOutput(self, "AiDiagnosis", value="on" if ai_parts else "off")
+
+    def _ai_diagnosis(self, function, table, ingest, removal, daily_cap: int,
+                      model_id: str, layer_dir: Path) -> dict:
+        """Queue, worker, read endpoint and IAM for AI crash diagnosis."""
+        if not (layer_dir / "python").is_dir():
+            raise ValueError(
+                f"aiDiagnosis is on but {layer_dir}/python doesn't exist. "
+                "Build the Anthropic SDK layer first: cloud/scripts/build_ai_layer.sh")
+
+        dlq = sqs.Queue(self, "DiagnoseDlq", retention_period=Duration.days(4),
+                        encryption=sqs.QueueEncryption.SQS_MANAGED, enforce_ssl=True,
+                        removal_policy=removal)
+        queue = sqs.Queue(
+            self, "DiagnoseQueue",
+            # 6x the worker timeout, so a slow call isn't redelivered mid-flight.
+            visibility_timeout=Duration.seconds(180),
+            # Excerpts are scrubbed, but there is no reason to keep them long.
+            retention_period=Duration.days(1),
+            encryption=sqs.QueueEncryption.SQS_MANAGED, enforce_ssl=True,
+            dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
+            removal_policy=removal,
+        )
+
+        layer = lambda_.LayerVersion(
+            self, "AnthropicSdkLayer",
+            code=lambda_.Code.from_asset(str(layer_dir)),
+            compatible_runtimes=[lambda_.Runtime.PYTHON_3_13],
+            compatible_architectures=[lambda_.Architecture.ARM_64],
+            description="Anthropic Python SDK for the AI diagnosis worker",
+        )
+        worker = function("DiagnoseFn", "compat.diagnose.handler", {
+            "AI_MODEL_ID": model_id,
+            "AI_DAILY_CAP": str(daily_cap),
+        }, timeout_s=30, layers=[layer])
+        worker.add_event_source(event_sources.SqsEventSource(
+            queue, batch_size=5, report_batch_item_failures=True,
+            # At most 2 concurrent workers (the minimum SQS allows): a burst
+            # of new crashes waits in the queue instead of fanning out into
+            # Bedrock calls, without needing reserved concurrency.
+            max_concurrency=2,
+        ))
+        read = function("DiagnosisReadFn", "compat.handlers.get_diagnosis", {})
+
+        ingest.add_environment("AI_DIAGNOSIS", "on")
+        ingest.add_environment("DIAGNOSE_QUEUE_URL", queue.queue_url)
+        ingest.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:GetItem"], resources=[table.table_arn]))
+        ingest.add_to_role_policy(iam.PolicyStatement(
+            actions=["sqs:SendMessage"], resources=[queue.queue_arn]))
+        worker.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:PutItem", "dynamodb:UpdateItem"], resources=[table.table_arn]))
+        read.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:GetItem"], resources=[table.table_arn]))
+        # Claude in Amazon Bedrock (the bedrock-mantle endpoint) authorizes
+        # inference with this one action. AWS doesn't document a model ARN
+        # format for it yet, so the resource is "*", narrowed to this
+        # region; the model id itself is fixed in the function's
+        # environment. See ADR 0006.
+        worker.add_to_role_policy(iam.PolicyStatement(
+            actions=["bedrock-mantle:CreateInference"], resources=["*"],
+            conditions={"StringEquals": {"aws:RequestedRegion": self.region}}))
+        return {"queue": queue, "dlq": dlq, "worker": worker, "read": read}

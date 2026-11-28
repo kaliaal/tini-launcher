@@ -192,3 +192,45 @@ def test_launch_without_opt_in_never_touches_network(env, game_exe, monkeypatch)
     monkeypatch.setattr("urllib.request.urlopen", boom)
     res = launcher.launch(presets.get("hades"), game_exe, {}, dry_run=True, log=quiet)
     assert res["community"] is None and res["reporting"] is False
+
+
+def _pending(env, sig="0123456789abcdef"):
+    telemetry.save_last("hades", {"outcome": "crash", "uploaded": True, "diagnosis": {
+        "pattern": "unknown", "title": "Unknown cause", "suggestion": "",
+        "ai": {"status": "pending", "signature": sig}}})
+
+
+def test_pending_ai_diagnosis_is_fetched_once_ready(env, fake_api):
+    _pending(env)
+    settings = {"telemetry": True, "api_url": fake_api["url"]}
+    fake_api["replies"].append((200, {"status": "done", "signature": "0123456789abcdef",
+                                      "cause": "stack corrupted", "fix": "try win7",
+                                      "try_preset": None, "confidence": "low"}))
+    ai = telemetry.refresh_ai(settings, "hades")["diagnosis"]["ai"]
+    assert ai["status"] == "done" and ai["fix"] == "try win7"
+    assert fake_api["requests"][0][:2] == ("GET", "/v1/diagnoses/0123456789abcdef")
+    telemetry.refresh_ai(settings, "hades")  # done: no second request
+    assert len(fake_api["requests"]) == 1
+    assert telemetry.last("hades")["diagnosis"]["ai"]["status"] == "done"
+
+
+def test_pending_ai_diagnosis_waits_between_checks(env, fake_api):
+    _pending(env)
+    settings = {"telemetry": True, "api_url": fake_api["url"]}
+    fake_api["replies"].append((200, {"status": "pending", "signature": "0123456789abcdef"}))
+    telemetry.refresh_ai(settings, "hades", now=1000)
+    telemetry.refresh_ai(settings, "hades", now=1030)  # under a minute: no request
+    assert len(fake_api["requests"]) == 1
+    fake_api["replies"].append((404, {}))
+    ai = telemetry.refresh_ai(settings, "hades", now=1100)["diagnosis"]["ai"]
+    assert ai["status"] == "unavailable"
+
+
+def test_ai_check_needs_opt_in_and_a_sane_signature(env, monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("network used")
+    monkeypatch.setattr("urllib.request.urlopen", boom)
+    _pending(env)
+    assert telemetry.refresh_ai({"telemetry": False}, "hades")["diagnosis"]["ai"]["status"] == "pending"
+    _pending(env, sig="../../x")
+    telemetry.refresh_ai({"telemetry": True, "api_url": "https://example.com"}, "hades")

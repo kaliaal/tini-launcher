@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.4.0 (2026-11-28): AI diagnosis for unknown crashes (opt-in)
+
+### Added
+* Compatibility service: when none of the 11 crash patterns match, the
+  service can ask Claude Haiku 5.5 on Amazon Bedrock for a likely cause
+  and fix. Off unless deployed with `-c aiDiagnosis=true`.
+  * Asynchronous: ingest queues the crash on SQS and answers "pending";
+    a worker calls Bedrock through the Anthropic SDK's
+    `AnthropicBedrockMantle` client and caches the answer in DynamoDB.
+  * Cached per crash signature (error lines with addresses, thread ids
+    and numbers normalised), so each distinct failure costs one call.
+  * Guardrails: scrubbed excerpt only (max 6,000 characters), log fenced
+    as untrusted data, JSON-schema output, server-side checks (no links,
+    no fetch-and-run commands, presets from an allowlist), never applied
+    automatically.
+  * Cost guards: daily call cap (default 100), at most 2 concurrent
+    workers, no retries for refusals or config errors, DLQ with alarm.
+  * `GET /v1/diagnoses/{signature}`; dashboard widgets for calls, tokens,
+    outcomes and cache use.
+* `cloud/scripts/build_ai_layer.sh` builds the SDK layer for Lambda arm64.
+* Launcher: fetches a pending AI diagnosis (at most once a minute) and
+  shows it as "AI, unverified". Settings text explains when this happens.
+* ADR 0006, cost add-on table (`cost_estimate.py --ai`), deploy steps for
+  Bedrock model access.
+
 ## 2.3.0 (2026-11-28): 105 presets, Wine without Homebrew, Rosetta status
 
 ### Added

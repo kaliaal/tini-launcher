@@ -1,4 +1,7 @@
 -r infra/requirements.txt
 boto3>=1.34
-moto[dynamodb,s3]==5.2.6
+moto[dynamodb,s3,sqs]==5.2.6
 pytest>=8
+# Same version as the AI worker's layer (requirements-ai-layer.txt); the
+# tests drive it against a fake Bedrock endpoint, never a real one.
+anthropic==2.14.0

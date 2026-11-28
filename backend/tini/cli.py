@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 if not args.game:
                     return out.error("telemetry last needs a game id")
-                out.result(telemetry.last(args.game))
+                out.result(telemetry.refresh_ai(settings, args.game))
         elif args.cmd == "community":
             if args.action == "show":
                 out.result(community.cached(args.game))

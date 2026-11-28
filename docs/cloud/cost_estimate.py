@@ -3,6 +3,7 @@
 
     python3 docs/cloud/cost_estimate.py            # prints the table in COST.md
     python3 docs/cloud/cost_estimate.py --users 5000 --launches 60
+    python3 docs/cloud/cost_estimate.py --ai       # AI crash diagnosis add-on
 
 Prices are us-east-1 on-demand list prices with no free tier. Check them
 in the AWS Pricing Calculator before quoting; they change. Every
@@ -63,6 +64,48 @@ def estimate(users: int, launches: int = LAUNCHES_PER_USER) -> dict[str, float]:
     }
 
 
+# ---- AI crash diagnosis (only with -c aiDiagnosis=true) -------------------
+# Claude Haiku 5.5. These are Anthropic's list prices (prompts <= 100K
+# tokens). Amazon Bedrock bills it at its own rate, and regional endpoints
+# cost 10% more than global ones: look up the Bedrock price before quoting.
+AI_INPUT_PER_M = 0.10
+AI_OUTPUT_PER_M = 0.50
+AI_INPUT_TOKENS = 2_500           # system prompt + schema + excerpt (max 6,000 chars)
+AI_OUTPUT_TOKENS = 600            # JSON answer plus low-effort thinking
+AI_WORKER_MS = 4_000              # waiting on the model
+AI_DAILY_CAP = 100                # AI_DAILY_CAP in the stack
+AI_EXTRA_METRICS, AI_EXTRA_ALARMS = 1, 1
+
+
+def ai_per_call() -> float:
+    return (AI_INPUT_TOKENS * AI_INPUT_PER_M + AI_OUTPUT_TOKENS * AI_OUTPUT_PER_M) / 1e6
+
+
+def ai_estimate(calls_per_day: float) -> dict[str, float]:
+    calls = min(calls_per_day, AI_DAILY_CAP) * 30
+    return {
+        "Model tokens": calls * ai_per_call(),
+        "Lambda (worker)": calls / 1e6 * LAMBDA_REQ_PER_M
+                           + calls * AI_WORKER_MS / 1000 * LAMBDA_GB * LAMBDA_GB_S_ARM,
+        "SQS + DynamoDB": calls * 3 / 1e6 * 0.40 + calls * 2 / 1e6 * DDB_WRU_PER_M,
+        "CloudWatch metric + alarm": AI_EXTRA_METRICS * CW_CUSTOM_METRIC + AI_EXTRA_ALARMS * CW_ALARM,
+    }
+
+
+def ai_table(rates: list[float]) -> str:
+    rows = {r: ai_estimate(r) for r in rates}
+    head = "| AI add-on | " + " | ".join(f"{r:g} new unknown crashes/day" for r in rates) + " |"
+    lines = [head, "|---|" + "---:|" * len(rates)]
+    for s in next(iter(rows.values())):
+        lines.append(f"| {s} | " + " | ".join(f"${rows[r][s]:,.2f}" for r in rates) + " |")
+    lines.append("| **Total per month** | " + " | ".join(
+        f"**${sum(rows[r].values()):,.2f}**" for r in rates) + " |")
+    lines.append(f"\nPer model call: ${ai_per_call():.5f}. "
+                 f"Calls are capped at {AI_DAILY_CAP}/day, so the model line can't pass "
+                 f"${AI_DAILY_CAP * 30 * ai_per_call():.2f}/month.")
+    return "\n".join(lines)
+
+
 def table(user_counts: list[int], launches: int) -> str:
     rows = {n: estimate(n, launches) for n in user_counts}
     services = list(next(iter(rows.values())))
@@ -82,5 +125,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, nargs="*", default=[10, 1_000, 100_000])
     ap.add_argument("--launches", type=int, default=LAUNCHES_PER_USER)
+    ap.add_argument("--ai", action="store_true", help="print the AI diagnosis add-on table")
     args = ap.parse_args()
-    print(table(args.users, args.launches))
+    if args.ai:
+        print(ai_table([1, 20, 100, 1000]))
+    else:
+        print(table(args.users, args.launches))

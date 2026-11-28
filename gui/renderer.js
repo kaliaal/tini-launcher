@@ -125,7 +125,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     const facts = document.getElementById('detailFacts');
     const outcome = { success: 'worked', crash: 'crashed', short_exit: 'exited quickly' }[last.outcome] || last.outcome;
     facts.append(...fact('Last launch', `${outcome} (${last.at.replace('T', ' ')})`));
-    if (last.diagnosis) {
+    const ai = last.diagnosis?.ai;
+    if (ai?.status === 'done') {
+      // Unknown to the rules; a model's guess. Shown as such, never applied.
+      facts.append(...fact('Likely cause (AI, unverified)', ai.cause));
+      facts.append(...fact('Try (AI, unverified)', ai.fix));
+      if (ai.try_preset) facts.append(...fact('Preset to try', ai.try_preset));
+    } else if (ai?.status === 'pending') {
+      facts.append(...fact('Likely cause', 'not a known pattern; asking the AI diagnosis service'));
+    } else if (last.diagnosis) {
       facts.append(...fact('Likely cause', last.diagnosis.title));
       facts.append(...fact('Try', last.diagnosis.suggestion));
     } else if (!last.uploaded) {

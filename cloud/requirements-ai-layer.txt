@@ -1,0 +1,4 @@
+# Installed into the AI diagnosis worker's Lambda layer by
+# scripts/build_ai_layer.sh. boto3/botocore come from the Lambda runtime,
+# so the [bedrock] extra isn't needed here.
+anthropic==2.14.0

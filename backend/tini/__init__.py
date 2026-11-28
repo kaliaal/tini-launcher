@@ -1,4 +1,4 @@
 """tini launcher backend: Wine prefix management, DXVK installation and
 per-game compatibility presets for running Windows games on macOS."""
 
-__version__ = "2.1.0"
+__version__ = "2.4.0"

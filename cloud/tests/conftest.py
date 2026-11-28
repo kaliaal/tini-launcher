@@ -39,3 +39,16 @@ def aws(monkeypatch):
         handlers._clients.clear()
         yield type("Aws", (), {"ddb": ddb, "s3": s3})
         handlers._clients.clear()
+
+
+@pytest.fixture
+def ai_on(aws, monkeypatch):
+    """The aws fixture plus the AI diagnosis queue, switched on."""
+    import boto3
+
+    sqs = boto3.client("sqs")
+    url = sqs.create_queue(QueueName="diagnose")["QueueUrl"]
+    monkeypatch.setenv("AI_DIAGNOSIS", "on")
+    monkeypatch.setenv("DIAGNOSE_QUEUE_URL", url)
+    aws.sqs, aws.queue_url = sqs, url
+    return aws

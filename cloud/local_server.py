@@ -26,6 +26,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lambda"))
 
 PRESET_RE = re.compile(r"^/v1/presets/([^/]+)$")
+DIAG_RE = re.compile(r"^/v1/diagnoses/([^/]+)$")
 
 
 def _make_handler():
@@ -49,6 +50,9 @@ def _make_handler():
 
         def do_GET(self):
             url = urlparse(self.path)
+            d = DIAG_RE.match(url.path)
+            if d:  # AI diagnosis is off locally, so this is always a 404
+                return self._reply(handlers.get_diagnosis({"pathParameters": {"signature": d.group(1)}}))
             m = PRESET_RE.match(url.path)
             if not m:
                 return self._reply({"statusCode": 404, "body": '{"error":"not found"}'})

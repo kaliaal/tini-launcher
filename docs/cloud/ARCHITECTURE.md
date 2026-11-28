@@ -68,6 +68,16 @@ Plain-text version:
                                                      CloudWatch: logs, EMF metrics, dashboard, 4 alarms ─▶ SNS
 ```
 
+With AI diagnosis on (`-c aiDiagnosis=true`, off by default), unknown
+crashes take one more path:
+
+```
+ λ ingest ─(unknown crash, signature not cached)─▶ SQS ─▶ λ diagnose ─▶ Amazon Bedrock (Claude Haiku 5.5)
+    │                                               └─▶ DLQ (alarm)  └──▶ DynamoDB DIAG#<signature>
+    └─(signature cached)─▶ answer from DynamoDB, no model call
+ launcher ──GET /v1/diagnoses/{signature}──▶ API GW ─▶ λ diagnosis-read ──▶ DynamoDB (GetItem)
+```
+
 ## A report's journey
 
 1. **Launch.** With "Send anonymous launch results" on, `launcher.launch()`
@@ -88,6 +98,15 @@ Plain-text version:
    DynamoDB transaction (see below) and writes the report to S3 under its
    report id. Returns the diagnosis, which the GUI shows as "Likely cause"
    and "Try".
+5b. **AI fallback (only if deployed with it).** If the rules said
+   `unknown`, ingest computes a crash signature (error lines with
+   addresses, thread ids and numbers normalised, hashed). A cached answer
+   comes back in the same response; otherwise the first report with that
+   signature claims it and queues one message, and the response says
+   `"ai": {"status": "pending"}`. The worker checks the daily cap, sends a
+   scrubbed excerpt to Claude Haiku 5.5 on Bedrock with a JSON schema,
+   checks the answer, and caches it. The GUI fetches it later and shows it
+   as "AI, unverified". See [ADR 0006](../adr/0006-ai-crash-diagnosis.md).
 6. **Next user.** On a game's first launch with "Use community presets" on,
    the launcher calls `GET /v1/presets/{game}?chip=apple-m2`. The presets
    Lambda returns the best config for that chip with at least 5 reports,
@@ -101,6 +120,7 @@ Plain-text version:
 |---|---|---|
 | `POST /v1/reports` | report JSON, at most 64 KB | 200 `{report_id, duplicate, config_hash, diagnosis}`, 400 invalid, 413 too large, 429 daily cap, 503 retry |
 | `GET /v1/presets/{game}` | `?chip=apple-m1..m9 \| intel-x86 \| other` | 200 `{basis, config, score, successes, crashes}` or `config: null` |
+| `GET /v1/diagnoses/{signature}` (AI on only) | 16 hex characters | 200 `{status: pending \| done \| unavailable, cause, fix, try_preset, confidence}`, 404 unknown or expired |
 
 There is no login. A desktop app can't keep a secret, so an API key baked
 into it would be public within a day. Abuse is handled with throttling,
@@ -118,6 +138,8 @@ reasoning are in [ADR 0002](../adr/0002-dynamodb-key-design.md).
 | `GAME#skyrim-se` | `CHIP#all#CFG#3fa1c9e0b2d4` | same counters across all chips (fallback) |
 | `REPORT#<uuid>` | `REPORT` | marks a report as counted; TTL 7 days |
 | `RATE#<install hash>` | `DAY#2026-11-27` | reports from one install today; TTL 2 days |
+| `DIAG#<signature>` | `DIAG` | AI diagnosis cache: pending (6 h), done (30 days), unavailable (1 day) |
+| `AIQUOTA#all` | `DAY#2026-11-27` | model calls today, against `AI_DAILY_CAP`; TTL 2 days |
 
 The ingest transaction:
 
@@ -154,6 +176,9 @@ and the raw scrubbed logs are in S3 for writing new patterns.
   duration, DynamoDB consumed capacity.
 * **Alarms** to an SNS topic (e-mail if you pass `alertEmail`): ingest
   errors, presets errors, API 5xx, ingest p95 over 3 s for 15 minutes.
+* **AI diagnosis** (if on): model calls per hour, DLQ depth, outcomes and
+  summed tokens per outcome, and cache use for unknown crashes; one more
+  alarm when the DLQ isn't empty.
 * **Budget**: with `alertEmail`, an AWS Budgets alert at 80% of
   `monthlyBudgetUsd` (default $10), actual or forecast.
 
@@ -161,7 +186,8 @@ and the raw scrubbed logs are in S3 for writing new patterns.
 
 | Path | What |
 |---|---|
-| `cloud/lambda/compat/` | handlers, validation rules, scrubbing, classifier, scoring |
+| `cloud/lambda/compat/` | handlers, validation rules, scrubbing, classifier, scoring; `signature.py`, `ai.py`, `diagnose.py` for AI diagnosis |
+| `cloud/scripts/build_ai_layer.sh` | builds the Anthropic SDK Lambda layer (AI diagnosis only) |
 | `cloud/infra/` | CDK app (Python) |
 | `cloud/local_server.py` | the real handlers on localhost, moto for DynamoDB and S3 |
 | `cloud/tests/` | unit tests, moto handler tests, CDK assertions, end-to-end loop |

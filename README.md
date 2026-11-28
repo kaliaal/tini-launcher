@@ -24,7 +24,10 @@ which Mac.
 * **Community compatibility on AWS (opt-in).** API Gateway, two Lambdas,
   DynamoDB and S3, in one CDK stack. Launch results are scrubbed of personal
   data, crash logs are classified into known failure patterns, and settings
-  are ranked per game and per Apple chip family.
+  are ranked per game and per Apple chip family. Optional AI fallback:
+  crashes the rules don't recognise go to Claude Haiku on Amazon Bedrock
+  through a queue, cached per crash signature, with a daily call cap
+  (off by default).
 * **Says no when it should.** Games with kernel-level anti-cheat (Valorant,
   Fortnite, Apex Legends, GTA Online, ...) are listed as unsupported with the
   reason, and nothing tries to get around their anti-cheat.
@@ -36,7 +39,8 @@ which Mac.
 | GUI | Runs on an Apple Silicon Mac (Electron 36) |
 | Game presets | 105 (99 games + 6 generic). All marked **untested** until a real launch is reported |
 | AWS service | Deployed to `us-east-1` (stack `TiniCompat-dev`) and smoke-tested. No real player data yet |
-| Tests | 60 launcher tests (fake Wine), 55 service tests (moto + CDK assertions), run in CI |
+| AI crash diagnosis | Built and tested against a fake Bedrock endpoint; off by default. Accuracy and real cost not measured |
+| Tests | 63 launcher tests (fake Wine), 90 service tests (moto, CDK assertions, fake Bedrock), run in CI |
 
 ## Quick start (macOS)
 
@@ -100,6 +104,8 @@ flowchart LR
   I --> S[(S3<br/>scrubbed reports, 90 days)]
   P -- query --> D
   I -.-> C[CloudWatch<br/>dashboard + alarms]
+  I -. "unknown crash<br/>(opt-in)" .-> Q[SQS] --> A[Lambda diagnose] --> B[Amazon Bedrock<br/>Claude Haiku 5.5]
+  A -- "cache by signature" --> D
 ```
 
 | | |
@@ -107,7 +113,7 @@ flowchart LR
 | Architecture and API | [docs/cloud/ARCHITECTURE.md](docs/cloud/ARCHITECTURE.md) |
 | Deploy to your own account | [docs/cloud/DEPLOY.md](docs/cloud/DEPLOY.md) |
 | Cost at 10 / 1k / 100k users | [docs/cloud/COST.md](docs/cloud/COST.md) |
-| Design decisions (serverless, keys, privacy, retries, IAM) | [docs/adr/](docs/adr/README.md) |
+| Design decisions (serverless, keys, privacy, retries, IAM, AI diagnosis) | [docs/adr/](docs/adr/README.md) |
 | Privacy: what is and isn't sent | [docs/cloud/PRIVACY.md](docs/cloud/PRIVACY.md) |
 
 Try the whole loop locally, no AWS account needed:
@@ -133,8 +139,8 @@ answers); no real players have sent reports yet.
 | `native/tini_helper.c` | Host-side C helper: system info via sysctl, detached launching |
 | `native/win/system_info.c` | Windows-side probe that runs inside a prefix and reports what a game sees |
 | `dxvk/` | DXVK 2.6.2 DLLs (`x64/`, `x32/`) |
-| `cloud/lambda/` | Compatibility service Lambda code (ingest, presets, classifier, scoring) |
-| `cloud/infra/` | AWS CDK app (Python): API Gateway, Lambda, DynamoDB, S3, CloudWatch |
+| `cloud/lambda/` | Compatibility service Lambda code (ingest, presets, classifier, scoring, AI diagnosis) |
+| `cloud/infra/` | AWS CDK app (Python): API Gateway, Lambda, DynamoDB, S3, CloudWatch, optional SQS + Bedrock |
 | `cloud/tests/` | moto handler tests, CDK assertion tests, end-to-end loop |
 | `scripts/setup-macos.sh` | One-shot setup (calls `install-wine.sh` and `install-electron.sh`) |
 | `docs/` | Architecture, adding games, troubleshooting, anti-cheat policy |

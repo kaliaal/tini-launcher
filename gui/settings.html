@@ -61,7 +61,9 @@
           (for example apple-m2), macOS and Wine versions, whether it crashed, and the end of
           the log with user names, paths, e-mail and IP addresses removed. Never your files,
           your hardware serials or which other games you own. Crashes come back with a likely
-          cause and a fix to try.</p>
+          cause and a fix to try. If the service runs AI diagnosis, a crash it doesn't
+          recognise has its cleaned log excerpt sent to a model on Amazon Bedrock, inside the
+          service's own AWS account; that answer is labelled as unverified.</p>
         <label class="checkbox">
           <input type="checkbox" id="communityToggle">
           Use community presets on a game's first launch

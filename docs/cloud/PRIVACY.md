@@ -41,6 +41,26 @@ it), which other games you have, or anything about games you don't launch.
   UUID (122 random bits), it can't be guessed back from the hash, and the
   hash can't be tied to a person.
 
+## AI crash diagnosis (only if the service runs it)
+
+The operator can deploy the service with AI diagnosis on (it's off by
+default). Then, for a crash none of the rules recognise, the service sends
+an **excerpt** of the already-scrubbed log (error lines plus the last 15
+lines, at most 6,000 characters, scrubbed a third time and with long
+tokens such as keys removed) to Claude Haiku 5.5 on Amazon Bedrock.
+
+* The excerpt goes with nothing else: no install id, report id, game id,
+  settings, chip or versions.
+* It stays inside the service's AWS account: the call is to Bedrock in the
+  same region, signed with the function's IAM role. Claude in Amazon
+  Bedrock runs on AWS-managed infrastructure that Anthropic staff can't
+  access; how AWS handles prompts is described in
+  [Data protection in Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html).
+* The queue message holding the excerpt is encrypted and deleted after
+  processing (at most 1 day; 4 days if it fails into the dead-letter
+  queue). The cache stores the model's answer, not the excerpt.
+* The answer is shown as "AI, unverified" and never changes your settings.
+
 ## Your controls
 
 ```sh

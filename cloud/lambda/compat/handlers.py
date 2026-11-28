@@ -7,6 +7,8 @@ Table layout (one table, see docs/adr/0002-dynamodb-key-design.md):
     GAME#<game>            CHIP#all#CFG#<hash>             same counters across every chip
     REPORT#<report id>     REPORT                          marks a report as counted (TTL 7 days)
     RATE#<install hash>    DAY#<yyyy-mm-dd>                reports from one install today (TTL 2 days)
+    DIAG#<crash signature> DIAG                            AI diagnosis cache (only with aiDiagnosis on)
+    AIQUOTA#all            DAY#<yyyy-mm-dd>                model calls made today (TTL 2 days)
 """
 
 from __future__ import annotations
@@ -16,16 +18,22 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import time
 
 import boto3
 from botocore.exceptions import ClientError
 
-from . import classifier, rules, scoring
+from . import classifier, rules, scoring, signature
 from .scrub import scrub
 
 REPORT_TTL_S = 7 * 24 * 3600
 RATE_TTL_S = 2 * 24 * 3600
+# A "pending" marker stops a burst of identical crashes from queueing one
+# model call each. If the worker never finishes (queue down, DLQ), the
+# marker expires and the next crash with that signature tries again.
+DIAG_PENDING_TTL_S = 6 * 3600
+SIGNATURE_RE = re.compile(r"^[0-9a-f]{16}$")
 
 _clients: dict = {}
 
@@ -40,6 +48,16 @@ def _s3():
     if "s3" not in _clients:
         _clients["s3"] = boto3.client("s3")
     return _clients["s3"]
+
+
+def _sqs():
+    if "sqs" not in _clients:
+        _clients["sqs"] = boto3.client("sqs")
+    return _clients["sqs"]
+
+
+def ai_enabled() -> bool:
+    return os.environ.get("AI_DIAGNOSIS") == "on" and bool(os.environ.get("DIAGNOSE_QUEUE_URL"))
 
 
 def _table() -> str:
@@ -65,7 +83,7 @@ def install_hash(install_id: str) -> str:
     return hashlib.sha256(install_id.encode()).hexdigest()[:16]
 
 
-def _metric(outcome: str, pattern: str | None) -> None:
+def _metric(outcome: str, pattern: str | None, ai_status: str | None = None) -> None:
     """CloudWatch Embedded Metric Format: a log line that CloudWatch turns
     into a metric, with no PutMetricData call. Only Outcome is a dimension
     (3 metrics); the crash pattern is a plain field, counted on the
@@ -76,6 +94,7 @@ def _metric(outcome: str, pattern: str | None) -> None:
             "Namespace": "TiniCompat", "Dimensions": [["Outcome"]],
             "Metrics": [{"Name": "Reports", "Unit": "Count"}]}]},
         "Outcome": outcome, "Reports": 1, "pattern": pattern or "none",
+        "ai": ai_status or "none",
     }))
 
 
@@ -189,10 +208,82 @@ def ingest(event, context=None):
                      Key=f"reports/{report['report_id']}.json",
                      Body=json.dumps(stored).encode(), ContentType="application/json")
 
+    # Rules didn't recognise the crash: look for a cached AI diagnosis, or
+    # queue one. Never lets an AI problem fail the report, which is already
+    # counted and stored by now.
+    ai = None
+    if diagnosis and diagnosis["pattern"] == "unknown" and ai_enabled() \
+            and report["log_tail"].strip():
+        try:
+            ai = ai_lookup_or_enqueue(report["log_tail"], epoch)
+        except Exception as e:  # noqa: BLE001 - logged, report still succeeds
+            print(json.dumps({"level": "error", "msg": "ai lookup failed",
+                              "error": type(e).__name__}))
+            ai = None
+        if ai:
+            diagnosis = {**diagnosis, "ai": ai}
+
     if not duplicate:
-        _metric(report["outcome"], pattern)
+        _metric(report["outcome"], pattern, ai["status"] if ai else None)
     return _response(200, {"report_id": report["report_id"], "duplicate": duplicate,
                            "config_hash": cfg_hash, "diagnosis": diagnosis})
+
+
+def _diag_key(sig: str) -> dict:
+    return {"pk": {"S": f"DIAG#{sig}"}, "sk": {"S": "DIAG"}}
+
+
+def diag_public(item: dict) -> dict:
+    """What the launcher gets to see of a cached diagnosis."""
+    out = {"status": item["status"]["S"], "signature": item["pk"]["S"].split("#", 1)[1]}
+    if out["status"] == "done":
+        for key in ("cause", "fix", "category", "confidence", "model"):
+            out[key] = item[key]["S"]
+        out["try_preset"] = item.get("try_preset", {}).get("S")
+        out["source"] = "ai"
+    return out
+
+
+def ai_lookup_or_enqueue(log_tail: str, epoch: int) -> dict:
+    sig = signature.signature(log_tail)
+    item = _ddb().get_item(TableName=_table(), Key=_diag_key(sig)).get("Item")
+    if item and int(item.get("expires_at", {}).get("N", "0")) > epoch:
+        return diag_public(item)  # cache hit (or already queued): no model call
+
+    # Claim the signature. Only the report that wins this write queues a
+    # model call; the rest see "pending".
+    try:
+        _ddb().put_item(
+            TableName=_table(),
+            Item={**_diag_key(sig), "status": {"S": "pending"},
+                  "expires_at": {"N": str(epoch + DIAG_PENDING_TTL_S)}},
+            ConditionExpression="attribute_not_exists(pk) OR expires_at < :now",
+            ExpressionAttributeValues={":now": {"N": str(epoch)}},
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        return {"status": "pending", "signature": sig}
+
+    _sqs().send_message(
+        QueueUrl=os.environ["DIAGNOSE_QUEUE_URL"],
+        MessageBody=json.dumps({"signature": sig, "excerpt": signature.excerpt(log_tail)}),
+    )
+    return {"status": "pending", "signature": sig}
+
+
+def get_diagnosis(event, context=None):
+    """GET /v1/diagnoses/{signature}
+
+    The launcher asks once after a report came back "pending".
+    """
+    sig = (event.get("pathParameters") or {}).get("signature", "")
+    if not SIGNATURE_RE.match(sig):
+        return _response(400, {"error": "bad signature"})
+    item = _ddb().get_item(TableName=_table(), Key=_diag_key(sig)).get("Item")
+    if not item or int(item.get("expires_at", {}).get("N", "0")) <= int(time.time()):
+        return _response(404, {"error": "no diagnosis for this signature"})
+    return _response(200, diag_public(item))
 
 
 def _query_chip(game: str, chip_key: str) -> list[dict]:

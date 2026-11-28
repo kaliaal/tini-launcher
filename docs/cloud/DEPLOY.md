@@ -80,7 +80,46 @@ curl -s "$API/v1/presets/skyrim-se?chip=apple-m2"
 * S3 → the `ReportsBucketName` output → `reports/`.
 * DynamoDB → the `TableName` output → Explore items.
 
-## 6. Tear down
+## 6. Optional: AI diagnosis for unknown crashes
+
+Off by default. It adds a queue, two small functions and calls to Claude
+Haiku 5.5 on Amazon Bedrock, capped at 100 calls a day (about $2 a month
+at the cap, see [COST.md](COST.md); design in
+[ADR 0006](../adr/0006-ai-crash-diagnosis.md)).
+
+1. **Model access.** In the AWS console, open Amazon Bedrock in the same
+   region as the stack (us-east-1), go to **Model access** (or the
+   **Model catalog** entry for Claude Haiku 5.5), and request or enable
+   access to **Claude Haiku 5.5** (`anthropic.claude-haiku-5-5`).
+   Anthropic models may ask for a short use-case form the first time;
+   access is usually granted within minutes. Accounts in AWS Organizations
+   can be blocked by an SCP: if access stays denied, check with whoever
+   runs the organization.
+2. **Build the SDK layer** (downloads Linux arm64 wheels, works on any Mac):
+   ```sh
+   cloud/scripts/build_ai_layer.sh
+   ```
+3. **Deploy with the flag:**
+   ```sh
+   cd cloud/infra
+   npx aws-cdk@2.1149.0 deploy -c aiDiagnosis=true -c alertEmail=you@example.com
+   ```
+   `-c aiDailyCap=50` lowers the daily cap; `-c aiModelId=...` picks
+   another Bedrock model id.
+4. **Check it.** Send a crash the rules don't know and ask for the
+   diagnosis a few seconds later:
+   ```sh
+   SIG=$(curl -s -X POST "$API/v1/reports" -H 'content-type: application/json' -d @crash.json \
+     | python3 -c 'import json,sys; print(json.load(sys.stdin)["diagnosis"]["ai"]["signature"])')
+   sleep 15; curl -s "$API/v1/diagnoses/$SIG"
+   ```
+   `"status": "unavailable"` right away usually means model access isn't
+   enabled yet: the worker's log group says which error it got.
+
+To turn it off, deploy again without `-c aiDiagnosis=true`. The queue,
+worker and route are removed; cached diagnoses expire on their own.
+
+## 7. Tear down
 
 ```sh
 npx aws-cdk@2.1149.0 destroy

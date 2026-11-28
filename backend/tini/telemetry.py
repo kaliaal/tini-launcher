@@ -234,6 +234,51 @@ def last(game_id: str) -> dict | None:
         return None
 
 
+_SIGNATURE_RE = re.compile(r"^[0-9a-f]{16}$")
+AI_CHECK_EVERY_S = 60
+
+
+def refresh_ai(settings: dict, game_id: str, now: float | None = None) -> dict | None:
+    """The last report, with its AI diagnosis filled in if one is ready.
+
+    When the rules didn't recognise a crash, the service may answer
+    "pending" and ask a model in the background (only if its operator
+    turned that on). This asks once, at most every minute, when the GUI
+    shows the game. An AI answer is only ever displayed as an unverified
+    suggestion; nothing here changes a game's settings.
+    """
+    data = last(game_id)
+    ai = ((data or {}).get("diagnosis") or {}).get("ai") or {}
+    url = api_url(settings)
+    if ai.get("status") != "pending" or not url or not enabled(settings):
+        return data
+    sig = ai.get("signature", "")
+    now = now if now is not None else time.time()
+    if not _SIGNATURE_RE.match(sig) or now - ai.get("checked", 0) < AI_CHECK_EVERY_S:
+        return data
+    status, body = 0, {}
+    try:
+        req = urllib.request.Request(f"{url}/v1/diagnoses/{sig}", headers={
+            "user-agent": f"tini-launcher/{__version__}"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+            status, body = resp.status, json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        status = e.code
+    except (OSError, ValueError):
+        pass  # offline: keep "pending", try again later
+    if status == 200 and body.get("status") in ("done", "unavailable"):
+        new_ai = {k: body.get(k) for k in ("status", "signature", "cause", "fix",
+                                           "try_preset", "confidence") if k in body}
+    elif status == 404:
+        new_ai = {"status": "unavailable", "signature": sig}
+    else:
+        new_ai = {**ai, "checked": now}
+    data["diagnosis"] = {**data["diagnosis"], "ai": new_ai}
+    last_dir().mkdir(parents=True, exist_ok=True)
+    (last_dir() / f"{game_id}.json").write_text(json.dumps(data))
+    return data
+
+
 def _post(url: str, body: dict) -> tuple[int, dict]:
     data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST", headers={
