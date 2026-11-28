@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot setup for tini launcher on macOS.
-# Installs Wine + MoltenVK through Homebrew (if missing), Rosetta 2 on Apple
+# Installs Wine (Gcenx build) and MoltenVK (Homebrew) if missing, Rosetta 2 on Apple
 # Silicon, builds the native helper, installs the GUI's node modules, and
 # runs the backend self-check. Safe to re-run: every step skips work that is
 # already done.
@@ -25,11 +25,9 @@ if ! command -v brew >/dev/null; then
 fi
 
 step "Wine"
-if command -v wine64 >/dev/null || command -v wine >/dev/null; then
-  echo "found $( (wine64 --version || wine --version) 2>/dev/null )"
-else
-  brew install --cask --no-quarantine wine-stable
-fi
+# Homebrew has disabled its wine-stable cask, so this installs the same
+# Gcenx build directly (checksum-pinned). It's x86_64 and uses Rosetta 2.
+"$ROOT/scripts/install-wine.sh"
 
 step "MoltenVK (Vulkan on Metal, needed by DXVK)"
 brew list molten-vk >/dev/null 2>&1 && echo "found" || brew install molten-vk

@@ -21,6 +21,13 @@ Pick a game, choose its `.exe`, press **Launch Game**. The first launch
 creates a prefix (about a minute); later launches skip everything that is
 already set up.
 
+The library has 105 presets (99 games plus 6 generic recipes). A preset is
+only a starting recipe: Windows version, DLL overrides, DXVK on or off,
+environment. Every preset is marked **untested** until someone reports a
+real launch, and any other Windows game can be launched with a generic
+preset. Games with kernel-level anti-cheat (Valorant, Fortnite, Apex,
+GTA Online, ...) are listed as unsupported and refused.
+
 From the terminal, without the GUI:
 
 ```sh
@@ -99,7 +106,7 @@ not been deployed or used by real players yet.
 |---|---|
 | `gui/` | Electron app: main process, preload bridge, Library / Compatibility / Settings pages |
 | `backend/tini/` | Python package: presets, prefixes, DXVK, launching, CLI |
-| `backend/data/games.json` | Game library (30 presets, including 6 generic ones) |
+| `backend/data/games.json` | Game library (105 presets, including 6 generic ones) |
 | `backend/data/unsupported.json` | Titles that can't run under Wine (kernel anti-cheat) |
 | `backend/tests/` | pytest suite, runs against a fake `wine` so it needs no Wine install |
 | `native/tini_helper.c` | Host-side C helper: system info via sysctl, detached launching |
@@ -113,12 +120,26 @@ not been deployed or used by real players yet.
 
 ## Requirements
 
-* macOS 13+ (Apple Silicon needs Rosetta 2), or Linux for development
-* Wine 8+ (`brew install --cask wine-stable`)
+* macOS 13+ (Apple Silicon needs Rosetta 2, see below), or Linux for development
+* Wine 8+ (`scripts/install-wine.sh`; Homebrew's `wine-stable` cask is disabled)
 * MoltenVK (`brew install molten-vk`) for DXVK
 * Python 3.9+ (standard library only)
 * Node 18+ for the GUI
 * A C compiler (Xcode command line tools) for `native/`
+
+## Apple Silicon and Rosetta 2
+
+Windows games are x86 code, and the Wine build tini installs (Gcenx's
+macOS build, the one Homebrew's cask used) is x86_64 too. On Apple Silicon
+both run through Rosetta 2. Apple keeps Rosetta 2 general-purpose through
+macOS 27; from macOS 28 it keeps only a subset aimed at older games, and
+Apple hasn't said whether Wine is covered. That's why macOS 27 warns that
+Wine "will not open in macOS 28". The warning doesn't block anything today.
+The Compatibility page shows whether Rosetta is installed, which CPU
+architecture your Wine build is, and what the warning means for your macOS
+version. Native ARM64 Wine that can still run x86 games (with its own x86
+emulator) exists only in CrossOver Preview so far; tini will switch when an
+open-source build is ready.
 
 ## Tests
 

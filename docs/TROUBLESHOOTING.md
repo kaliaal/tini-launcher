@@ -27,9 +27,25 @@ zip for your Mac's CPU (arm64 or x64) from GitHub, checks it against the
 release's SHA-256 list, unpacks it into `node_modules/electron/dist` and
 writes `path.txt`. `scripts/setup-macos.sh` runs it automatically.
 
+## Wine "will not open in macOS 28"
+
+macOS 27 shows this for any Intel (x86_64) app, Wine included. Apple keeps
+Rosetta 2 fully working through macOS 27 and cuts it down to a games-focused
+subset in macOS 28; it hasn't said whether Wine falls inside that subset.
+Nothing is broken today and there's nothing to fix. Another x86_64 Wine build
+won't remove the warning. On macOS 28 the Compatibility page will warn if
+your Wine build is still Intel-only.
+
+## Homebrew says wine-stable is disabled
+
+Homebrew disabled its `wine-stable` cask. `scripts/install-wine.sh` (run by
+`setup-macos.sh`) downloads the same Gcenx build directly from GitHub,
+checks its SHA-256 and installs `Wine Stable.app` into `/Applications`
+(or `~/Applications`).
+
 ## "Wine was not found"
 
-Install it (`brew install --cask wine-stable`) or set the Wine path on the
+Run `scripts/install-wine.sh` or set the Wine path on the
 Settings page. On macOS, an app started from Finder has a short `PATH`;
 the GUI adds `/opt/homebrew/bin` and `/usr/local/bin`, but a Wine in another
 location needs the explicit path.

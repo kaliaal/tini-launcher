@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.3.0 (2026-11-28): 105 presets, Wine without Homebrew, Rosetta status
+
+### Added
+* 75 more game presets (105 in total, 99 games plus 6 generic recipes),
+  including GTA IV and GTA V Legacy Story Mode. All marked untested.
+* `scripts/install-wine.sh`: installs Gcenx's Wine 11.0 build straight
+  from GitHub with a pinned SHA-256, because Homebrew disabled its
+  `wine-stable` cask. `setup-macos.sh` uses it.
+* Compatibility page: Rosetta 2 installed or not, the Wine build's CPU
+  architecture (read from its Mach-O header), and an explanation of
+  macOS's "will not open in macOS 28" warning for your macOS version.
+* README section on Apple Silicon and Rosetta 2.
+
+### Changed
+* The unsupported entry is now "GTA Online" only (BattlEye).
+* Wine discovery also finds Wine 11's single `wine` binary in the Devel,
+  Staging and `~/Applications` app bundles.
+
 ## 2.2.0 (2026-11-28): martini theme
 
 ### Changed

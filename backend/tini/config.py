@@ -20,7 +20,7 @@ NATIVE_BUILD_DIR = REPO_ROOT / "native" / "build"
 
 # Places Wine commonly lands on macOS. Homebrew on Apple Silicon uses
 # /opt/homebrew, on Intel /usr/local. Wine Stable/Devel/Staging .app bundles
-# and CrossOver ship their own wine64 binary.
+# ship their own binary (wine64 up to Wine 10, a single wow64 'wine' from 11).
 WINE_CANDIDATES = [
     "/opt/homebrew/bin/wine64",
     "/opt/homebrew/bin/wine",
@@ -29,7 +29,11 @@ WINE_CANDIDATES = [
     "/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine64",
     "/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine",
     "/Applications/Wine Devel.app/Contents/Resources/wine/bin/wine64",
+    "/Applications/Wine Devel.app/Contents/Resources/wine/bin/wine",
     "/Applications/Wine Staging.app/Contents/Resources/wine/bin/wine64",
+    "/Applications/Wine Staging.app/Contents/Resources/wine/bin/wine",
+    # scripts/setup-macos.sh installs here when /Applications isn't writable.
+    str(Path.home() / "Applications/Wine Stable.app/Contents/Resources/wine/bin/wine"),
 ]
 
 

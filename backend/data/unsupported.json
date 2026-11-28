@@ -40,9 +40,9 @@
     },
     {
       "id": "gta-online",
-      "name": "Grand Theft Auto V / GTA Online",
-      "anti_cheat": "BattlEye; Rockstar ended Linux and Steam Deck support in 2024",
-      "reason": "BattlEye; Rockstar ended Linux and Steam Deck support in 2024. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service."
+      "name": "GTA Online",
+      "anti_cheat": "BattlEye; Rockstar blocked GTA Online on Linux and Steam Deck in 2024",
+      "reason": "BattlEye; Rockstar blocked GTA Online on Linux and Steam Deck in 2024. It needs a real Windows kernel, which Wine does not provide, and working around it breaks the game's terms of service. GTA V Story Mode has its own preset (gta-v-legacy)."
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "games": [
     {
       "id": "generic-dx11",
@@ -220,6 +220,445 @@
       "name": "NieR:Automata",
       "store": "Steam",
       "dpi": 96
+    },
+    {
+      "id": "gta-v-legacy",
+      "name": "Grand Theft Auto V Legacy (Story Mode)",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Story Mode only, DirectX 11. GTA Online needs BattlEye and stays unsupported. GTA V Enhanced is DirectX 12 only, which DXVK doesn't cover. If Rockstar's launcher requires BattlEye for Story Mode too, it won't start, and tini won't work around that."
+    },
+    {
+      "id": "gta-iv",
+      "name": "Grand Theft Auto IV: The Complete Edition",
+      "store": "Steam",
+      "graphics_api": "d3d9",
+      "own_prefix": true,
+      "notes": "Starts through the Rockstar Games Launcher. Single-player."
+    },
+    {
+      "id": "max-payne-3",
+      "name": "Max Payne 3",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Starts through the Rockstar Games Launcher. Single-player."
+    },
+    {
+      "id": "la-noire",
+      "name": "L.A. Noire",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Starts through the Rockstar Games Launcher."
+    },
+    {
+      "id": "baldurs-gate-3",
+      "name": "Baldur's Gate 3",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Run bin/bg3_dx11.exe (the DirectX 11 build) so DXVK handles it."
+    },
+    {
+      "id": "witcher-2",
+      "name": "The Witcher 2: Assassins of Kings",
+      "store": "GOG",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "skyrim-le",
+      "name": "The Elder Scrolls V: Skyrim (2011)",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "oblivion",
+      "name": "The Elder Scrolls IV: Oblivion (2006)",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "morrowind",
+      "name": "The Elder Scrolls III: Morrowind",
+      "store": "GOG",
+      "graphics_api": "d3d8",
+      "notes": "OpenMW is a native macOS alternative that uses the same game files."
+    },
+    {
+      "id": "fallout-3",
+      "name": "Fallout 3",
+      "store": "GOG",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "dark-souls-remastered",
+      "name": "Dark Souls: Remastered",
+      "store": "Steam",
+      "notes": "Play offline."
+    },
+    {
+      "id": "dark-souls-2-sotfs",
+      "name": "Dark Souls II: Scholar of the First Sin",
+      "store": "Steam",
+      "notes": "Play offline."
+    },
+    {
+      "id": "monster-hunter-world",
+      "name": "Monster Hunter: World",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Pick DirectX 11 in the graphics options."
+    },
+    {
+      "id": "resident-evil-2",
+      "name": "Resident Evil 2 (2019)",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the graphics options."
+    },
+    {
+      "id": "resident-evil-3",
+      "name": "Resident Evil 3 (2020)",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the graphics options."
+    },
+    {
+      "id": "resident-evil-7",
+      "name": "Resident Evil 7 Biohazard",
+      "store": "Steam"
+    },
+    {
+      "id": "devil-may-cry-5",
+      "name": "Devil May Cry 5",
+      "store": "Steam"
+    },
+    {
+      "id": "nier-replicant",
+      "name": "NieR Replicant ver.1.22474487139...",
+      "store": "Steam"
+    },
+    {
+      "id": "persona-5-royal",
+      "name": "Persona 5 Royal",
+      "store": "Steam"
+    },
+    {
+      "id": "yakuza-0",
+      "name": "Yakuza 0",
+      "store": "Steam"
+    },
+    {
+      "id": "yakuza-kiwami-2",
+      "name": "Yakuza Kiwami 2",
+      "store": "Steam"
+    },
+    {
+      "id": "yakuza-like-a-dragon",
+      "name": "Yakuza: Like a Dragon",
+      "store": "Steam"
+    },
+    {
+      "id": "mgsv-phantom-pain",
+      "name": "Metal Gear Solid V: The Phantom Pain",
+      "store": "Steam",
+      "notes": "Single-player. Metal Gear Online is a separate mode."
+    },
+    {
+      "id": "batman-arkham-asylum",
+      "name": "Batman: Arkham Asylum GOTY",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "batman-arkham-knight",
+      "name": "Batman: Arkham Knight",
+      "store": "Steam",
+      "env": {
+        "DXVK_ASYNC": "1"
+      }
+    },
+    {
+      "id": "bioshock-infinite",
+      "name": "BioShock Infinite",
+      "store": "Steam"
+    },
+    {
+      "id": "dishonored",
+      "name": "Dishonored",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "dishonored-2",
+      "name": "Dishonored 2",
+      "store": "Steam"
+    },
+    {
+      "id": "prey-2017",
+      "name": "Prey (2017)",
+      "store": "Steam"
+    },
+    {
+      "id": "deus-ex-hr",
+      "name": "Deus Ex: Human Revolution Director's Cut",
+      "store": "Steam"
+    },
+    {
+      "id": "deus-ex-md",
+      "name": "Deus Ex: Mankind Divided",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the launcher options."
+    },
+    {
+      "id": "tomb-raider-2013",
+      "name": "Tomb Raider (2013)",
+      "store": "Steam"
+    },
+    {
+      "id": "rise-of-the-tomb-raider",
+      "name": "Rise of the Tomb Raider",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the graphics options."
+    },
+    {
+      "id": "hitman-woa",
+      "name": "Hitman World of Assassination",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Pick DirectX 11 in the launcher. Needs an internet connection for progression."
+    },
+    {
+      "id": "borderlands-2",
+      "name": "Borderlands 2",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "mirrors-edge",
+      "name": "Mirror's Edge",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "dead-space",
+      "name": "Dead Space (2008)",
+      "store": "Steam",
+      "graphics_api": "d3d9",
+      "notes": "Turn V-Sync on in game; the original has frame-rate-tied bugs."
+    },
+    {
+      "id": "dead-space-2",
+      "name": "Dead Space 2",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "half-life",
+      "name": "Half-Life",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false,
+      "notes": "OpenGL renderer."
+    },
+    {
+      "id": "black-mesa",
+      "name": "Black Mesa",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "left-4-dead-2",
+      "name": "Left 4 Dead 2",
+      "store": "Steam",
+      "graphics_api": "d3d9",
+      "notes": "Valve's VAC isn't a kernel driver and is fine under Wine."
+    },
+    {
+      "id": "stalker-soc",
+      "name": "S.T.A.L.K.E.R.: Shadow of Chornobyl",
+      "store": "GOG",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "metro-2033-redux",
+      "name": "Metro 2033 Redux",
+      "store": "Steam"
+    },
+    {
+      "id": "metro-last-light-redux",
+      "name": "Metro: Last Light Redux",
+      "store": "Steam"
+    },
+    {
+      "id": "metro-exodus",
+      "name": "Metro Exodus",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the graphics options."
+    },
+    {
+      "id": "dragon-age-origins",
+      "name": "Dragon Age: Origins",
+      "store": "GOG",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "dragon-age-inquisition",
+      "name": "Dragon Age: Inquisition",
+      "store": "Steam",
+      "own_prefix": true,
+      "notes": "Point the launcher at the game exe, not the EA app."
+    },
+    {
+      "id": "kingdom-come",
+      "name": "Kingdom Come: Deliverance",
+      "store": "Steam"
+    },
+    {
+      "id": "outer-worlds",
+      "name": "The Outer Worlds",
+      "store": "Steam"
+    },
+    {
+      "id": "control",
+      "name": "Control",
+      "store": "Steam",
+      "notes": "Pick DirectX 11 in the launcher; ray tracing needs DirectX 12."
+    },
+    {
+      "id": "alan-wake",
+      "name": "Alan Wake (2012 PC)",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "sleeping-dogs-de",
+      "name": "Sleeping Dogs: Definitive Edition",
+      "store": "Steam"
+    },
+    {
+      "id": "xcom-2",
+      "name": "XCOM 2",
+      "store": "Steam",
+      "notes": "A native macOS build also exists."
+    },
+    {
+      "id": "civilization-v",
+      "name": "Sid Meier's Civilization V",
+      "store": "Steam"
+    },
+    {
+      "id": "risk-of-rain-2",
+      "name": "Risk of Rain 2",
+      "store": "Steam"
+    },
+    {
+      "id": "ori-wotw",
+      "name": "Ori and the Will of the Wisps",
+      "store": "Steam"
+    },
+    {
+      "id": "ori-blind-forest-de",
+      "name": "Ori and the Blind Forest: Definitive Edition",
+      "store": "Steam"
+    },
+    {
+      "id": "tunic",
+      "name": "Tunic",
+      "store": "Steam"
+    },
+    {
+      "id": "outer-wilds",
+      "name": "Outer Wilds",
+      "store": "Steam"
+    },
+    {
+      "id": "inside",
+      "name": "Inside",
+      "store": "Steam"
+    },
+    {
+      "id": "subnautica-below-zero",
+      "name": "Subnautica: Below Zero",
+      "store": "Steam",
+      "env": {
+        "DXVK_ASYNC": "1"
+      }
+    },
+    {
+      "id": "cnc-remastered",
+      "name": "Command & Conquer Remastered Collection",
+      "store": "Steam"
+    },
+    {
+      "id": "nfs-most-wanted-2005",
+      "name": "Need for Speed: Most Wanted (2005)",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "burnout-paradise",
+      "name": "Burnout Paradise Remastered",
+      "store": "Steam"
+    },
+    {
+      "id": "mad-max",
+      "name": "Mad Max",
+      "store": "Steam"
+    },
+    {
+      "id": "shadow-of-mordor",
+      "name": "Middle-earth: Shadow of Mordor",
+      "store": "Steam"
+    },
+    {
+      "id": "evil-within",
+      "name": "The Evil Within",
+      "store": "Steam"
+    },
+    {
+      "id": "spec-ops-the-line",
+      "name": "Spec Ops: The Line",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "alice-madness-returns",
+      "name": "Alice: Madness Returns",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "lego-star-wars-tcs",
+      "name": "LEGO Star Wars: The Complete Saga",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "kotor",
+      "name": "Star Wars: Knights of the Old Republic",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false
+    },
+    {
+      "id": "kotor-2",
+      "name": "Star Wars: Knights of the Old Republic II",
+      "store": "Steam",
+      "graphics_api": "opengl",
+      "dxvk": false
+    },
+    {
+      "id": "psychonauts",
+      "name": "Psychonauts",
+      "store": "Steam",
+      "graphics_api": "d3d9"
+    },
+    {
+      "id": "pillars-of-eternity",
+      "name": "Pillars of Eternity",
+      "store": "GOG",
+      "notes": "A native macOS build also exists."
     }
   ]
 }

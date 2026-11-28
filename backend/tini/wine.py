@@ -22,8 +22,8 @@ class Wine:
         found = config.find_wine(wine)
         if not found and not dry_run:
             raise WineError(
-                "Wine was not found. Install it with 'brew install --cask wine-stable' "
-                "or set TINI_WINE to the wine64 binary."
+                "Wine was not found. Install it with scripts/install-wine.sh, "
+                "or set TINI_WINE (or the Wine path in Settings) to the wine binary."
             )
         self.binary = found or "wine"
         self.commands: list[list[str]] = []  # recorded for dry runs and tests

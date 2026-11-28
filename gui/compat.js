@@ -15,7 +15,12 @@ window.addEventListener('DOMContentLoaded', async () => {
       ...row('CPU', `${info.cpu} (${info.cpu_count} cores)`),
       ...row('Architecture', info.is_arm ? `${info.machine} (Wine runs via Rosetta 2)` : info.machine),
       ...row('Memory', gb(info.memory_bytes)),
-      ...row('Wine', info.wine_version ? `${info.wine_version} at ${info.wine}` : null),
+      ...row('Wine', info.wine_version
+        ? `${info.wine_version}${info.wine_arch?.length ? ` (${info.wine_arch.join(' + ')})` : ''} at ${info.wine}`
+        : null),
+      ...('rosetta_installed' in info
+        ? row('Rosetta 2', info.rosetta_installed ? 'installed' : 'not installed')
+        : []),
       ...row('MoltenVK', info.moltenvk),
       ...row('DXVK bundle', `${info.dxvk_bundle} ${info.dxvk_bundle_ok ? '(complete)' : '(files missing)'}`),
       ...row('Native helper', info.native_helper || 'not built (run make -C native)'),
