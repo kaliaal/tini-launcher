@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.4.1 (2026-11-28): AI diagnosis worker no longer times out silently
+
+### Fixed
+* The diagnose worker's Bedrock client could wait up to 60 s (20 s x 3
+  attempts) inside a 30 s Lambda, so Lambda killed it before it logged or
+  recorded anything and diagnoses stayed "pending". Now: 15 s per attempt
+  (3 s to connect), 1 SDK retry, 60 s Lambda timeout, one message per
+  invocation, a check that enough time is left before each call, and
+  "unavailable" with the reason after the last SQS receive.
+* CI: Python 3.9 job on `ubuntu-24.04` (26.04 has no 3.9 build), no
+  fail-fast, actions on their Node 24 releases (v7).
+
+### Added
+* Logs around every Bedrock call: start, end, duration, stop reason,
+  request id, tokens, and the error class and status on failure.
+* `cloud/scripts/check_bedrock.py`: runs the worker's exact call from your
+  machine with your credentials, optionally compares with bedrock-runtime
+  Converse, and explains the common errors.
+
 ## 2.4.0 (2026-11-28): AI diagnosis for unknown crashes (opt-in)
 
 ### Added

@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 from . import classifier
 
@@ -95,20 +96,45 @@ class Unavailable(Exception):
     request, model access not enabled). Not retried."""
 
 
+class Transient(Exception):
+    """Timeout, connection error, throttling or 5xx after the SDK's own
+    retries. The worker lets SQS redeliver, and gives up after the last
+    receive."""
+
+
+def call_timeout_s() -> float:
+    """Per-attempt HTTP timeout. With AI_MAX_RETRIES the worst case is
+    (retries + 1) x this, which must stay well under the Lambda timeout or
+    Lambda kills the worker before it can record anything."""
+    return float(os.environ.get("AI_CALL_TIMEOUT_S", "15"))
+
+
+def max_retries() -> int:
+    return int(os.environ.get("AI_MAX_RETRIES", "1"))
+
+
+def log(msg: str, **fields) -> None:
+    print(json.dumps({"level": fields.pop("level", "info"), "msg": msg, **fields}))
+
+
 _client = None
 
 
 def client():
     global _client
     if _client is None:
-        from anthropic import AnthropicBedrockMantle  # lazy: only in the worker's layer
+        import anthropic  # lazy: only in the worker's layer
 
         # SigV4 with the Lambda role's credentials; region from AWS_REGION.
-        _client = AnthropicBedrockMantle(
+        # Explicit, short timeouts: the SDK's default is 10 minutes, far
+        # longer than the Lambda can run.
+        _client = anthropic.AnthropicBedrockMantle(
             aws_region=os.environ.get("AWS_REGION", "us-east-1"),
-            max_retries=2,  # throttling and 5xx; after that SQS retries the message
-            timeout=20.0,
+            max_retries=max_retries(),
+            timeout=anthropic.Timeout(call_timeout_s(), connect=3.0),
         )
+        log("bedrock client ready", base_url=str(_client.base_url), region=_client.aws_region,
+            timeout_s=call_timeout_s(), max_retries=max_retries())
     return _client
 
 
@@ -138,16 +164,42 @@ def diagnose(log_excerpt: str) -> dict:
     """
     import anthropic
 
+    request = build_request(log_excerpt)
+    started = time.monotonic()
+    log("bedrock call start", model=request["model"], excerpt_chars=len(log_excerpt))
+
+    def elapsed_ms() -> int:
+        return int((time.monotonic() - started) * 1000)
+
     try:
-        response = client().messages.create(**build_request(log_excerpt))
+        response = client().messages.create(**request)
     except (anthropic.BadRequestError, anthropic.NotFoundError,
-            anthropic.PermissionDeniedError, anthropic.AuthenticationError) as e:
+            anthropic.PermissionDeniedError, anthropic.AuthenticationError,
+            anthropic.UnprocessableEntityError) as e:
         # Wrong model id, model access not enabled, IAM missing: a config
         # problem, not a transient one. Retrying would only cost money.
-        raise Unavailable(f"{type(e).__name__}: {getattr(e, 'message', e)}") from e
+        reason = f"{type(e).__name__} {e.status_code}: {getattr(e, 'message', e)}"[:300]
+        log("bedrock call failed", level="error", elapsed_ms=elapsed_ms(), reason=reason,
+            request_id=getattr(e, "request_id", None))
+        raise Unavailable(reason) from e
+    except anthropic.APITimeoutError as e:
+        log("bedrock call timed out", level="warn", elapsed_ms=elapsed_ms(),
+            timeout_s=call_timeout_s(), attempts=max_retries() + 1)
+        raise Transient(f"timeout after {elapsed_ms()} ms") from e
+    except anthropic.APIConnectionError as e:
+        cause = repr(e.__cause__ or e)[:300]
+        log("bedrock connection failed", level="warn", elapsed_ms=elapsed_ms(), cause=cause)
+        raise Transient(f"connection error: {cause}") from e
+    except anthropic.APIStatusError as e:  # 429, 5xx after the SDK's retries
+        reason = f"{type(e).__name__} {e.status_code}: {getattr(e, 'message', e)}"[:300]
+        log("bedrock call failed", level="warn", elapsed_ms=elapsed_ms(), reason=reason,
+            request_id=getattr(e, "request_id", None))
+        raise Transient(reason) from e
 
     usage = {"input_tokens": response.usage.input_tokens,
              "output_tokens": response.usage.output_tokens}
+    log("bedrock call done", elapsed_ms=elapsed_ms(), stop_reason=response.stop_reason,
+        request_id=getattr(response, "_request_id", None), **usage)
     if response.stop_reason == "refusal":
         raise Unavailable("model declined")
     if response.stop_reason == "max_tokens":

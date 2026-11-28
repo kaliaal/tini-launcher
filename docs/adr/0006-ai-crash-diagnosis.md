@@ -62,7 +62,7 @@ text:
 | A manipulated answer harms the player | Server-side checks after the schema: length limits, no links, no `curl`/`wget`/`sudo`/`rm -rf`/pipe-to-shell/`DYLD_`/`WINEDLLPATH`, preset only from the six generic presets we ship. Failing answers are dropped, not shown. The launcher shows the answer as "AI, unverified" and **never applies it**; community presets stay rules-and-votes only |
 | Runaway cost | Off by default; daily cap for the whole service (`AI_DAILY_CAP`, default 100 calls, one conditional DynamoDB update so concurrent workers can't overshoot); SQS `MaximumConcurrency` 2; cache; the existing per-install report cap and API throttle; the budget alert |
 | Retrying things that won't change | Refusals, 4xx (bad model id, model access not enabled, IAM), cut-off or rejected answers are cached as "unavailable" for a day and not retried |
-| Bedrock throttled or down | SDK retries twice, then the message goes back to SQS (partial batch failure), up to 3 receives, then the DLQ, which alarms. The pending marker expires so a later crash tries again |
+| Bedrock slow, throttled or down | Each attempt is capped at 15 s (3 s to connect) and the SDK retries once, so a call ends in about 35 s at worst, inside the 60 s Lambda timeout; the worker also won't start a call it can't finish. Then the message goes back to SQS (partial batch failure). On the 3rd receive the signature is cached as "unavailable" with the reason. Every call logs start, end, duration, request id and token counts |
 
 **Anthropic SDK through Claude in Amazon Bedrock.** The worker uses the
 Anthropic Python SDK's `AnthropicBedrockMantle` client, which calls the
@@ -103,6 +103,18 @@ once that format is documented.
 * The model's `category` guess for unknown crashes is logged. When many
   unknown logs get the same category, that's the signal to write a new
   regex pattern and stop paying for those calls.
+
+## Lesson from the first deploy (2026-11-28)
+
+The first version gave each attempt a 20 s timeout with 2 SDK retries
+(up to 60 s) inside a 30 s Lambda, and logged nothing before the call.
+Every run was killed by the Lambda timeout with no application log line,
+and diagnoses stayed "pending" forever. The fix is the row above: the
+client's worst case must be shorter than the function's timeout, the
+handler must check the time it has left, and the call must log before
+and after. `cloud/scripts/check_bedrock.py` runs the same call from a
+laptop to separate "Bedrock or model access" problems from "Lambda"
+problems.
 
 ## How to know if it works (once there is data)
 

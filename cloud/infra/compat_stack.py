@@ -321,7 +321,7 @@ class CompatStack(Stack):
         queue = sqs.Queue(
             self, "DiagnoseQueue",
             # 6x the worker timeout, so a slow call isn't redelivered mid-flight.
-            visibility_timeout=Duration.seconds(180),
+            visibility_timeout=Duration.seconds(360),
             # Excerpts are scrubbed, but there is no reason to keep them long.
             retention_period=Duration.days(1),
             encryption=sqs.QueueEncryption.SQS_MANAGED, enforce_ssl=True,
@@ -339,9 +339,16 @@ class CompatStack(Stack):
         worker = function("DiagnoseFn", "compat.diagnose.handler", {
             "AI_MODEL_ID": model_id,
             "AI_DAILY_CAP": str(daily_cap),
-        }, timeout_s=30, layers=[layer])
+            # 2 attempts x 15 s is at most ~35 s with backoff, well inside
+            # the 60 s Lambda timeout, so the worker always gets to record
+            # what happened.
+            "AI_CALL_TIMEOUT_S": "15",
+            "AI_MAX_RETRIES": "1",
+        }, timeout_s=60, layers=[layer])
         worker.add_event_source(event_sources.SqsEventSource(
-            queue, batch_size=5, report_batch_item_failures=True,
+            # One message per invocation: one model call, one clear log
+            # stream, and no batch sharing the time limit.
+            queue, batch_size=1, report_batch_item_failures=True,
             # At most 2 concurrent workers (the minimum SQS allows): a burst
             # of new crashes waits in the queue instead of fanning out into
             # Bedrock calls, without needing reserved concurrency.

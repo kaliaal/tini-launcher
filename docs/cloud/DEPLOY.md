@@ -116,6 +116,17 @@ at the cap, see [COST.md](COST.md); design in
    `"status": "unavailable"` right away usually means model access isn't
    enabled yet: the worker's log group says which error it got.
 
+   **If it stays "pending"**, look at the DiagnoseFn log group: each call
+   logs `bedrock call start` and then `done`, `failed`, `timed out` or
+   `connection failed` with the duration and error. To test Bedrock
+   without the Lambda, run the worker's exact call from your Mac:
+   ```sh
+   python3 cloud/scripts/check_bedrock.py --runtime
+   ```
+   It prints your identity, the timing, and the HTTP status with a hint
+   (403 = model access or IAM, 404 = model id not served there, timeout =
+   no answer in time).
+
 To turn it off, deploy again without `-c aiDiagnosis=true`. The queue,
 worker and route are removed; cached diagnoses expire on their own.
 
