@@ -7,3 +7,11 @@ dist/
 .DS_Store
 cdk.out/
 .venv/
+cdk.context.json
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+*.log

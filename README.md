@@ -1,14 +1,42 @@
 # tini launcher
 
-Run Windows games on macOS through Wine and DXVK, from one small app.
+[![CI](https://github.com/kaliaal/tini-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/kaliaal/tini-launcher/actions/workflows/ci.yml)
 
-tini launcher picks a compatibility recipe for each game (Windows version,
-DLL overrides, DXVK, DPI, environment), builds and maintains the Wine
-prefix for it, installs DXVK, and launches the game detached with its own
-log file. An Electron GUI sits on top of a Python backend and a small C
-helper.
+Run Windows games on Apple Silicon Macs through Wine and DXVK, from one
+small app, with an opt-in AWS service that learns which settings work on
+which Mac.
 
-![Library](docs/screenshots/library.png)
+| Library | Compatibility | Splash |
+|---|---|---|
+| ![Library](docs/screenshots/library.png) | ![Compatibility](docs/screenshots/compatibility.png) | ![Splash](docs/screenshots/splash.png) |
+
+<sub>Screenshots use sample data.</sub>
+
+## What it does
+
+* **Per-game recipes.** Each game gets a preset: Windows version, DLL
+  overrides, DXVK on or off, DPI, environment. tini builds and maintains the
+  Wine prefix for it, installs DXVK, and launches the game detached with its
+  own log file. Any other Windows game runs with a generic preset.
+* **Electron GUI, Python backend, C helper.** The GUI never builds shell
+  commands; it calls `python3 -m tini --json` with an argument array. A small
+  C helper reads system info through `sysctl` and detaches the game process.
+* **Community compatibility on AWS (opt-in).** API Gateway, two Lambdas,
+  DynamoDB and S3, in one CDK stack. Launch results are scrubbed of personal
+  data, crash logs are classified into known failure patterns, and settings
+  are ranked per game and per Apple chip family.
+* **Says no when it should.** Games with kernel-level anti-cheat (Valorant,
+  Fortnite, Apex Legends, GTA Online, ...) are listed as unsupported with the
+  reason, and nothing tries to get around their anti-cheat.
+
+## Status
+
+| | |
+|---|---|
+| GUI | Runs on an Apple Silicon Mac (Electron 36) |
+| Game presets | 105 (99 games + 6 generic). All marked **untested** until a real launch is reported |
+| AWS service | Deployed to `us-east-1` (stack `TiniCompat-dev`) and smoke-tested. No real player data yet |
+| Tests | 60 launcher tests (fake Wine), 55 service tests (moto + CDK assertions), run in CI |
 
 ## Quick start (macOS)
 
@@ -20,13 +48,6 @@ cd gui && npm start
 Pick a game, choose its `.exe`, press **Launch Game**. The first launch
 creates a prefix (about a minute); later launches skip everything that is
 already set up.
-
-The library has 105 presets (99 games plus 6 generic recipes). A preset is
-only a starting recipe: Windows version, DLL overrides, DXVK on or off,
-environment. Every preset is marked **untested** until someone reports a
-real launch, and any other Windows game can be launched with a generic
-preset. Games with kernel-level anti-cheat (Valorant, Fortnite, Apex,
-GTA Online, ...) are listed as unsupported and refused.
 
 From the terminal, without the GUI:
 
@@ -97,8 +118,8 @@ python3 cloud/local_server.py     # real Lambda handlers, in-memory DynamoDB/S3
 # Settings > Community API URL: http://127.0.0.1:8787, tick both boxes
 ```
 
-Status: the stack synthesizes and every path is tested locally; it has
-not been deployed or used by real players yet.
+Status: deployed to `us-east-1` and smoke-tested (the presets endpoint
+answers); no real players have sent reports yet.
 
 ## Repository layout
 
@@ -115,7 +136,7 @@ not been deployed or used by real players yet.
 | `cloud/lambda/` | Compatibility service Lambda code (ingest, presets, classifier, scoring) |
 | `cloud/infra/` | AWS CDK app (Python): API Gateway, Lambda, DynamoDB, S3, CloudWatch |
 | `cloud/tests/` | moto handler tests, CDK assertion tests, end-to-end loop |
-| `scripts/setup-macos.sh` | One-shot setup |
+| `scripts/setup-macos.sh` | One-shot setup (calls `install-wine.sh` and `install-electron.sh`) |
 | `docs/` | Architecture, adding games, troubleshooting, anti-cheat policy |
 
 ## Requirements
@@ -144,7 +165,7 @@ open-source build is ready.
 ## Tests
 
 ```sh
-cd backend && python3 -m pytest -q     # launcher: 56 tests, no Wine needed
+cd backend && python3 -m pytest -q     # launcher: 60 tests, no Wine needed
 python3 -m pytest -q cloud/tests        # service: 55 tests (pip install -r cloud/requirements-dev.txt)
 cd gui && npm run check                 # syntax-check the GUI scripts
 ```
