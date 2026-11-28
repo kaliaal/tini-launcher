@@ -1,5 +1,5 @@
-/* tini launcher: martini lounge theme.
-   Midnight bar, frosted-glass cards, chrome pills (the slate-to-silver
+/* tini launcher: martini dinner-party theme.
+   Midnight backdrop, frosted-glass cards, chrome pills (the slate-to-silver
    gradient from the original GUI), olive green for actions, lemon-twist
    yellow for highlights, a touch of pimento red. Orbitron is kept for the
    brand and headings; Jost for reading text. Both fall back to system fonts
@@ -8,7 +8,7 @@
 :root {
   --night: #0e1217;
   --night-2: #141b22;
-  --gin: #e3ecee;
+  --crystal: #e3ecee;
   --muted: #94a5ab;
   --faint: #6b7b82;
   --frost: rgba(214, 232, 236, 0.055);
@@ -22,7 +22,7 @@
   --lemon: #f2d24b;
   --brass: #c9a227;
   --chrome: linear-gradient(180deg, #f1f5f6 0%, #b9c6cb 45%, #6f818b 100%);
-  --pour: linear-gradient(180deg, #a9bc4f 0%, #7e9036 55%, #5b6a25 100%);
+  --olive-fill: linear-gradient(180deg, #a9bc4f 0%, #7e9036 55%, #5b6a25 100%);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --display: 'Orbitron', system-ui, sans-serif;
   --text: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -37,7 +37,7 @@ html { background: var(--night); }
 body {
   margin: 0;
   min-height: 100vh;
-  color: var(--gin);
+  color: var(--crystal);
   font-family: var(--text);
   font-size: 15px;
   line-height: 1.45;
@@ -80,12 +80,12 @@ body {
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
 }
 
-/* The pour: gin rises, the olive drops in, the twist lands on the rim. */
-.pour .gin { transform: translateY(50px); animation: pour 0.9s cubic-bezier(.3, .7, .4, 1) 0.15s forwards; }
-.pour .olive-pick { opacity: 0; transform: translateY(-26px); animation: drop 0.45s cubic-bezier(.5, 0, .7, 1.4) 0.95s forwards; }
-.pour .twist { transform-box: fill-box; transform-origin: center; opacity: 0; animation: twist 0.5s cubic-bezier(.3, 1.6, .5, 1) 1.2s forwards; }
+/* The fill: the glass fills up, the olive drops in, the twist lands on the rim. */
+.fill-anim .drink { transform: translateY(50px); animation: fill-up 0.9s cubic-bezier(.3, .7, .4, 1) 0.15s forwards; }
+.fill-anim .olive-pick { opacity: 0; transform: translateY(-26px); animation: drop 0.45s cubic-bezier(.5, 0, .7, 1.4) 0.95s forwards; }
+.fill-anim .twist { transform-box: fill-box; transform-origin: center; opacity: 0; animation: twist 0.5s cubic-bezier(.3, 1.6, .5, 1) 1.2s forwards; }
 
-@keyframes pour { to { transform: translateY(0); } }
+@keyframes fill-up { to { transform: translateY(0); } }
 @keyframes drop { to { opacity: 1; transform: translateY(0); } }
 @keyframes twist { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
 
@@ -174,7 +174,7 @@ body {
 }
 
 #martini-menu li a.active {
-  background: var(--pour);
+  background: var(--olive-fill);
   color: #fff;
   border-color: rgba(201, 162, 39, 0.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 2px rgba(143, 161, 64, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -237,7 +237,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   padding: 10px 14px;
   font-family: inherit;
   font-size: 0.92rem;
-  color: var(--gin);
+  color: var(--crystal);
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid var(--rim-strong);
   border-radius: 12px;
@@ -255,7 +255,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 0 0 3px rgba(143, 161, 64, 0.2);
 }
 
-.settings select option { background: var(--night-2); color: var(--gin); }
+.settings select option { background: var(--night-2); color: var(--crystal); }
 
 .checkbox { font-size: 0.85rem; display: flex; gap: 8px; align-items: center; color: var(--muted); cursor: pointer; }
 input[type="checkbox"], input[type="range"] { accent-color: var(--olive); }
@@ -347,7 +347,7 @@ input[type="checkbox"] { width: 16px; height: 16px; }
   backdrop-filter: blur(6px);
 }
 
-/* art-deco double rule along the top edge, like a cocktail menu */
+/* art-deco double rule along the top edge, like a dinner-party menu */
 .detail::before {
   content: '';
   position: absolute;
@@ -412,7 +412,7 @@ input[type="checkbox"] { width: 16px; height: 16px; }
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #fff;
-  background: var(--pour);
+  background: var(--olive-fill);
   border: 1px solid rgba(201, 162, 39, 0.6);
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px rgba(79, 91, 32, 0.45);
@@ -477,8 +477,8 @@ input[type="checkbox"] { width: 16px; height: 16px; }
 .panel .facts { margin: 0; border: 0; padding: 0; }
 
 .settings { display: flex; flex-direction: column; gap: 10px; }
-.settings > label:not(.checkbox), .community > label:not(.checkbox) { font-size: 0.88rem; color: var(--gin); margin-top: 6px; }
-.settings .checkbox { color: var(--gin); }
+.settings > label:not(.checkbox), .community > label:not(.checkbox) { font-size: 0.88rem; color: var(--crystal); margin-top: 6px; }
+.settings .checkbox { color: var(--crystal); }
 #dpiValue { color: var(--lemon); font-weight: 600; }
 .settings #saveSettings { width: auto; align-self: flex-start; padding: 10px 32px; }
 .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
@@ -497,7 +497,7 @@ input[type="range"] { width: 100%; }
 
 .prefix-list { font-size: 0.88rem; padding-left: 18px; margin: 0 0 14px; color: var(--muted); }
 .prefix-list li::marker { color: var(--olive); }
-.prefix-list strong { color: var(--gin); }
+.prefix-list strong { color: var(--crystal); }
 
 .community {
   display: flex;

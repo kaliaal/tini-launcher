@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 150" role="img" aria-label="Martini glass">
   <defs>
-    <linearGradient id="gin" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="drink" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#e8f1f2" stop-opacity="0.95"/>
       <stop offset="1" stop-color="#9fb6bd" stop-opacity="0.9"/>
     </linearGradient>
@@ -14,8 +14,8 @@
       <stop offset="1" stop-color="#5e6b26"/>
     </radialGradient>
   </defs>
-  <!-- gin -->
-  <path d="M16 30 L104 30 L60 80 Z" fill="url(#gin)"/>
+  <!-- drink -->
+  <path d="M16 30 L104 30 L60 80 Z" fill="url(#drink)"/>
   <path d="M16 30 L104 30" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
   <!-- pick and olive -->
   <line x1="88" y1="4" x2="50" y2="62" stroke="#c9a227" stroke-width="2.5" stroke-linecap="round"/>

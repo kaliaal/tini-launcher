@@ -65,7 +65,7 @@
 ## 2.2.0 (2026-11-28): martini theme
 
 ### Changed
-* GUI restyled as a martini lounge: midnight background with a faint
+* GUI restyled with a martini dinner-party theme: midnight background with a faint
   art-deco pattern, frosted-glass cards, chrome menu pills (the original
   slate-to-silver gradient), olive-green actions, lemon highlights.
 * Animated splash: the glass fills, the olive drops in, a lemon wheel lands
