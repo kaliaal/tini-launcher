@@ -16,8 +16,12 @@
 * Window background is dark from the first frame (no white flash).
 
 ### Fixed
-* `scripts/setup-macos.sh` no longer runs `npm ci` when Electron is already
-  installed, so a hand-extracted Electron is not wiped on re-run.
+* `scripts/setup-macos.sh` no longer runs `npm ci` when Electron's package
+  is already installed, so a working Electron is not wiped on re-run.
+* New `scripts/install-electron.sh` (`npm run fix-electron`): when npm's
+  Electron download is blocked or half-done (Node 26), downloads the right
+  darwin-arm64/x64 release, verifies its SHA-256 and installs it. Run
+  automatically by `setup-macos.sh`.
 
 ## 2.1.0 (2026-11-27): community compatibility service
 

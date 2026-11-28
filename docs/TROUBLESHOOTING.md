@@ -11,6 +11,22 @@ cd backend
 WINEDEBUG=+loaddll python3 -m tini launch my-game /path/game.exe --wait
 ```
 
+## "Electron failed to install correctly"
+
+`npm start` says this when `gui/node_modules/electron` has no binary. It
+happens when npm blocks install scripts, and with Electron 36 on Node 26,
+whose installer exits without error after unpacking only the licence files.
+Fix it with:
+
+```sh
+cd gui && npm run fix-electron
+```
+
+That runs `scripts/install-electron.sh`, which downloads the Electron release
+zip for your Mac's CPU (arm64 or x64) from GitHub, checks it against the
+release's SHA-256 list, unpacks it into `node_modules/electron/dist` and
+writes `path.txt`. `scripts/setup-macos.sh` runs it automatically.
+
 ## "Wine was not found"
 
 Install it (`brew install --cask wine-stable`) or set the Wine path on the

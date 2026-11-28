@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node --check settings.js && node --check compat.js && node --check common.js"
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node --check settings.js && node --check compat.js && node --check common.js",
+    "fix-electron": "bash ../scripts/install-electron.sh --force"
   },
   "license": "MIT",
   "devDependencies": {

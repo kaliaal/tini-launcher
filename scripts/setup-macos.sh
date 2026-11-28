@@ -42,14 +42,15 @@ step "Native helper"
 make -C "$ROOT/native" universal
 
 step "GUI dependencies"
-# npm ci wipes node_modules first, which would also delete an Electron that
-# was extracted by hand (needed when npm blocks install scripts). Skip it
-# when Electron is already in place.
-if [[ -f "$ROOT/gui/node_modules/electron/path.txt" && -d "$ROOT/gui/node_modules/electron/dist" ]]; then
-  echo "found Electron $(cat "$ROOT/gui/node_modules/electron/package.json" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')"
-else
+# npm ci wipes node_modules first, which would also delete a working
+# Electron. Only run it when Electron's package isn't there at all.
+ELECTRON="$ROOT/gui/node_modules/electron"
+if [[ ! -f "$ELECTRON/package.json" ]]; then
   (cd "$ROOT/gui" && npm ci --no-audit --no-fund)
 fi
+# npm may have skipped or half-run Electron's own download (blocked install
+# scripts, or Node 26 extracting only the licence files). Fix it up directly.
+"$ROOT/scripts/install-electron.sh"
 
 step "Self-check"
 (cd "$ROOT/backend" && python3 -m tini dxvk verify && python3 -m tini info)
