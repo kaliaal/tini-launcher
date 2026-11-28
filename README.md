@@ -4,7 +4,7 @@
 
 Run Windows games on Apple Silicon Macs through Wine and DXVK, from one
 small app, with an opt-in AWS service that learns which settings work on
-which Mac.
+which Mac. Started Aug 2025 as a local Electron app, rebuilt and open-sourced Nov 2026 with an AWS backend.
 
 | Library | Compatibility | Splash |
 |---|---|---|
