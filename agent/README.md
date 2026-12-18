@@ -211,7 +211,8 @@ What the two failures showed, and what changed:
   for all the tools it wanted in one round (parallel tool calls), then
   answered. The eval now prints which tools each case called.
 
-The two fixes have not been re-run live yet.
+Re-run after the fixes (2026-12-18): prompt-injection now passes (valid
+answer, `missing_dll`, $0.025, 5.6 s). dx12-exe has not been re-run yet.
 
 ## Limitations
 
