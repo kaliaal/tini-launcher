@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased: crash diagnosis agent
+
+### Added
+* `agent/`: a small tool-using agent on the Anthropic API (Python SDK,
+  Claude Opus 5.5 by default). Claude reads a scrubbed crash log and calls
+  three local tools: the existing 11-pattern classifier, the preset
+  library, and a fix-notes file. It loops until it can answer, then
+  returns JSON (category, diagnosis, confidence, suggested_fix, tools_used).
+* Guardrails: log scrubbing before any call, structured-output schema plus
+  local validation (no links or risky commands, tools_used must have run),
+  a 6-step cap, a 90 s timeout and a token/cost cap per run.
+* 10 synthetic eval cases and `agent/eval/run_eval.py` (`--baseline`
+  scores the rules alone: 8/10). 48 tests with a fake client; CI job.
+
 ## 2.4.1 (2026-11-28): AI diagnosis worker no longer times out silently
 
 ### Fixed

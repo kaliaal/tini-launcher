@@ -43,6 +43,20 @@ jobs:
       - run: pip install -r cloud/requirements-dev.txt
       - run: python -m pytest -q cloud/tests
 
+  agent:
+    name: Crash diagnosis agent (no API key, no API calls)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r agent/requirements.txt
+      - run: python -m pytest -q
+        working-directory: agent
+      - run: python eval/run_eval.py --baseline || true
+        working-directory: agent
+
   synth:
     name: cdk synth (no AWS credentials)
     runs-on: ubuntu-latest

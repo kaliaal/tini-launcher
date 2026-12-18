@@ -1,0 +1,4 @@
+# Python 3.10+ (the Anthropic SDK 2.x needs it).
+anthropic>=2.23,<3
+jsonschema>=4.20,<5
+pytest>=8
