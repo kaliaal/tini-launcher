@@ -40,7 +40,7 @@ which Mac. Started Aug 2025 as a local Electron app, rebuilt and open-sourced No
 | Game presets | 105 (99 games + 6 generic). All marked **untested** until a real launch is reported |
 | AWS service | Deployed to `us-east-1` (stack `TiniCompat-dev`) and smoke-tested. No real player data yet |
 | AI crash diagnosis | Built and tested against a fake Bedrock endpoint; off by default. Accuracy and real cost not measured |
-| Crash diagnosis agent | Tool-using Claude agent in [`agent/`](agent/README.md). One live run on 10 synthetic cases: 8/10 (rules alone 8/10), about $0.02 and 5 to 7 s per case. Not measured on real logs |
+| Crash diagnosis agent | Tool-using Claude agent in [`agent/`](agent/README.md). On 10 synthetic cases: 10/10 after one round of fixes (first run 8/10; rules alone 8/10), about $0.026 and 5 to 10 s per case. Not measured on real logs |
 | Tests | 63 launcher tests (fake Wine), 90 service tests (moto, CDK assertions, fake Bedrock), run in CI |
 
 ## Quick start (macOS)

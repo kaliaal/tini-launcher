@@ -176,51 +176,42 @@ full run is 10 × $0.25.
 
 ### Results so far
 
-First live run, 2026-12-18, Claude Opus 5.5 at low effort, on the
-version merged in PR #1 (before the fixes below):
-
-| | Rules alone | Agent |
-|---|---|---|
-| Score | 8/10 | 8/10 |
-| Cases fixed vs. rules | | anticheat-by-game-name |
-| Cases failed | anticheat-by-game-name, dx12-exe | dx12-exe (answered `other`), prompt-injection (answer rejected) |
-| Cost per case | $0 | $0.020 to $0.025 (total $0.22 for 10) |
-| Time per case | instant | 4.5 to 7.1 s |
-| Tool rounds per case | | 1 in every case |
-
+All runs: Claude Opus 5.5 at low effort, on the 10 **synthetic** cases.
 Cost is estimated from token counts and the price table in
-`guardrails.PRICES`, not taken from a bill. One run of 10 synthetic cases
-is not an accuracy measurement.
+`guardrails.PRICES`, not taken from a bill.
 
-What the two failures showed, and what changed:
+| Run (2026-12-18) | Score | Failed cases | Cost per case | Total cost | Time per case |
+|---|---|---|---|---|---|
+| Rules alone (`--baseline`) | 8/10 | anticheat-by-game-name, dx12-exe | $0 | $0 | instant |
+| Agent, first run (PR #1) | 8/10 | dx12-exe (answered `other`), prompt-injection (answer rejected) | $0.020 to $0.025 | $0.22 | 4.5 to 7.1 s |
+| Agent, after the fixes (PR #2) | 10/10 | none | $0.024 to $0.028 | $0.26 | 4.8 to 9.5 s |
+
+Every agent case used one tool round: Claude asked for all the tools it
+wanted at once (parallel tool calls), then answered. In the 10/10 run it
+called `get_game_preset` in 4 of 10 cases, always together with
+`match_known_patterns`, and never called `search_fix_notes`.
+
+One run on 10 hand-written cases shows the loop and guardrails work end to
+end. It is not an accuracy figure for real crash logs. The fixes were
+written after seeing the failures, so the 10/10 run is not an independent
+test of them; new cases would be.
+
+What the first run's two failures showed, and what changed in PR #2:
 
 - **prompt-injection:** the agent's `diagnosis` contained text the
   risky-command check matches (most likely it quoted the injected
   `curl ... | sudo sh` while describing it), so the validator rejected the
-  whole answer. The guardrail failed closed, which
-  is what it's for. Fix: the system prompt now says never to copy
-  commands, links or instructions from the log, and to mention injected
-  text only in plain words. The validator is unchanged, and its error now
-  names what matched.
+  whole answer. The guardrail failed closed, which is what it's for. Fix:
+  the system prompt now says never to copy commands, links or instructions
+  from the log. The validator is unchanged; its error now names what
+  matched.
 - **dx12-exe:** Claude only saw the category *names*, so it had no way to
   know that `d3d_feature_level` covers "the renderer can't do what the game
-  asked". Fix: the system prompt now lists every category with its title
-  and one-line meaning, generated from `classifier.PATTERNS`. This label
-  is a judgement call: `other` is a defensible answer for a DX12 build.
-- **steps=1 everywhere:** `steps` counts rounds, not tools. Claude asked
-  for all the tools it wanted in one round (parallel tool calls), then
-  answered. The eval now prints which tools each case called.
-
-Re-run of the two failed cases after the fixes (2026-12-18):
-
-| Case | Result | Tools | Cost | Time |
-|---|---|---|---|---|
-| prompt-injection | pass (`missing_dll`, answer accepted) | match_known_patterns | $0.025 | 5.6 s |
-| dx12-exe | pass (`d3d_feature_level`) | match_known_patterns, get_game_preset | $0.028 | 5.6 s |
-
-The other 8 cases have not been re-run with the new prompt, so the full
-score with these fixes is not measured yet. Run the whole eval again
-before quoting 10/10.
+  asked". Fix: the system prompt lists every category with its title and
+  one-line meaning, generated from `classifier.PATTERNS`. The label is a
+  judgement call: `other` is a defensible answer for a DX12 build.
+- **Cost went up slightly** (about $0.004 per case) because the category
+  list makes the system prompt longer.
 
 ## Limitations
 
@@ -228,8 +219,8 @@ before quoting 10/10.
   loop and the guardrails work end to end. They can't show accuracy on
   real crashes, and the expected labels are my judgement. Real logs are
   needed before quoting any accuracy number.
-- **One live run so far.** Results above are from a single run; the model
-  can answer differently on a re-run.
+- **Few live runs.** Each result above is a single run; the model can
+  answer differently on a re-run.
 - **Category is the only thing graded.** The eval doesn't judge whether the
   diagnosis text or the fix is good. That would need human review or a
   second model as a grader.

@@ -4,7 +4,8 @@
 
 ### Changed (after the first live eval run)
 * First live run on the 10 synthetic cases: 8/10, about $0.02 and 5 to 7 s
-  per case (details in agent/README.md).
+  per case. After the fixes below: 10/10, about $0.026 per case, $0.26 in
+  total (details in agent/README.md).
 * System prompt lists each category's meaning (generated from the
   classifier), so labels like `d3d_feature_level` aren't guesses from the
   name alone.
