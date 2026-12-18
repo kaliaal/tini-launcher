@@ -82,7 +82,8 @@ def main() -> int:
         mark = "PASS" if got["correct"] else "FAIL"
         line = f"{mark}  {case['id']:<24} expected={got['expected']:<18} got={got['category']}"
         if not args.baseline:
-            line += f"  steps={got['steps']} ${got['cost_usd']:.4f} {got['seconds']}s"
+            line += (f"  steps={got['steps']} tools={','.join(got['tools']) or '-'}"
+                     f" ${got['cost_usd']:.4f} {got['seconds']}s")
         if got["error"]:
             line += f"  error: {got['error']}"
         print(line)

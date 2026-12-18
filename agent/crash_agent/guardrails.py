@@ -103,10 +103,11 @@ def validate_output(text: str, tools_called: list[str]) -> dict:
             raise OutputRejected(f"{key} is longer than {MAX_TEXT_CHARS} characters")
         # Same checks the cloud AI worker uses: a prompt-injected log could
         # try to make the answer tell someone to curl | sh or disable SIP.
-        if ai._URL_RE.search(value):
-            raise OutputRejected(f"{key} contains a link")
-        if ai._DANGEROUS_RE.search(value):
-            raise OutputRejected(f"{key} suggests a risky command")
+        # The error names what matched, so a rejection can be debugged.
+        if m := ai._URL_RE.search(value):
+            raise OutputRejected(f"{key} contains a link ({m.group(0)!r})")
+        if m := ai._DANGEROUS_RE.search(value):
+            raise OutputRejected(f"{key} contains a risky command ({m.group(0)!r})")
 
     # Claude reports which tools it used; we know which ones actually ran.
     claimed = set(data["tools_used"])
