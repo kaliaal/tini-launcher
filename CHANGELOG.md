@@ -2,6 +2,18 @@
 
 ## Unreleased: crash diagnosis agent
 
+### Changed (after the first live eval run)
+* First live run on the 10 synthetic cases: 8/10, about $0.02 and 5 to 7 s
+  per case (details in agent/README.md).
+* System prompt lists each category's meaning (generated from the
+  classifier), so labels like `d3d_feature_level` aren't guesses from the
+  name alone.
+* System prompt forbids copying commands, links or instructions from the
+  log into the answer. The prompt-injection case failed because the
+  diagnosis quoted the injected command, which the validator rejected.
+* Validator errors name the text that matched; the eval prints the tools
+  each case called.
+
 ### Added
 * `agent/`: a small tool-using agent on the Anthropic API (Python SDK,
   Claude Opus 5.5 by default). Claude reads a scrubbed crash log and calls
