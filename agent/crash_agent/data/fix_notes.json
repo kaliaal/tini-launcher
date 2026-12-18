@@ -1,0 +1,77 @@
+{
+  "note": "Hand-written fix notes for the crash diagnosis agent. Each entry is a known problem and the fix we'd suggest. These are starting notes, not results measured on real users.",
+  "fixes": [
+    {
+      "id": "vcredist",
+      "keywords": ["vcruntime140", "msvcp140", "vcruntime140_1", "msvcr120", "vcrun", "missing dll"],
+      "problem": "A Microsoft Visual C++ runtime DLL is missing from the prefix.",
+      "fix": "Run 'winetricks vcrun2022' in the game's prefix (vcrun2013 for msvcr120.dll)."
+    },
+    {
+      "id": "d3dcompiler",
+      "keywords": ["d3dcompiler_47", "d3dcompiler_43", "d3dx9", "d3dx11", "missing dll"],
+      "problem": "A DirectX helper DLL (shader compiler or D3DX) is missing.",
+      "fix": "Run 'winetricks d3dcompiler_47' (or 'd3dx9' / 'd3dx11_43' for the D3DX DLL named in the log)."
+    },
+    {
+      "id": "dotnet",
+      "keywords": ["mscoree", "wine mono", "clr", ".net", "dotnet"],
+      "problem": "The game needs the .NET runtime.",
+      "fix": "Install Wine Mono when Wine offers it, or run 'winetricks dotnet48' in the game's prefix."
+    },
+    {
+      "id": "rosetta",
+      "keywords": ["bad cpu type", "rosetta", "arm64", "apple silicon"],
+      "problem": "Rosetta 2 is not installed, so the x86_64 Wine build can't start on Apple Silicon.",
+      "fix": "Run 'softwareupdate --install-rosetta --agree-to-license', then launch again."
+    },
+    {
+      "id": "moltenvk",
+      "keywords": ["vulkan", "moltenvk", "vkcreateinstance", "libvulkan"],
+      "problem": "DXVK can't find a Vulkan driver. On macOS, MoltenVK provides Vulkan.",
+      "fix": "Install MoltenVK ('brew install molten-vk') or switch the game to the generic-wined3d preset."
+    },
+    {
+      "id": "dxvk-feature",
+      "keywords": ["dxvk", "vk_error_feature_not_present", "vk_error_extension_not_present", "vk_error_initialization_failed", "no adapters", "failed to create device"],
+      "problem": "MoltenVK doesn't expose a Vulkan feature this DXVK version needs.",
+      "fix": "Try the generic-wined3d preset (OpenGL), or a Wine build that ships its own DXVK."
+    },
+    {
+      "id": "feature-level",
+      "keywords": ["feature level", "d3d_feature_level", "d3d11createdevice", "d3d12", "directx 12"],
+      "problem": "The game asks for a Direct3D feature level the renderer doesn't offer. DirectX 12 games are not supported by DXVK.",
+      "fix": "Use the game's DirectX 11 mode if it has one (often a launch option like -dx11), or try generic-wined3d."
+    },
+    {
+      "id": "esync",
+      "keywords": ["esync", "too many open files", "emfile", "file descriptors"],
+      "problem": "Wine's esync ran out of file descriptors.",
+      "fix": "Build native/tini-helper so the launcher can raise the limit, or set WINEESYNC=0 for this game."
+    },
+    {
+      "id": "memory",
+      "keywords": ["out of memory", "e_outofmemory", "failed to allocate", "memory"],
+      "problem": "The game ran out of memory (or address space, for 32-bit games).",
+      "fix": "Close other apps, lower texture quality, and use the 64-bit build of the game if there is one."
+    },
+    {
+      "id": "arch",
+      "keywords": ["bad exe format", "64-bit", "32-bit", "win32", "win64", "wow64"],
+      "problem": "The .exe architecture doesn't match the prefix.",
+      "fix": "Use a win64 preset for 64-bit games and a -32 preset for 32-bit ones."
+    },
+    {
+      "id": "anti-cheat",
+      "keywords": ["easyanticheat", "battleye", "vanguard", "anti-cheat", "anticheat", "vgk"],
+      "problem": "The game uses kernel-level anti-cheat, which can't run under Wine.",
+      "fix": "No supported workaround. tini launcher does not try to bypass anti-cheat."
+    },
+    {
+      "id": "page-fault",
+      "keywords": ["page fault", "access violation", "unhandled exception", "c0000005"],
+      "problem": "The game crashed inside its own code. The cause is often the renderer or the Windows version Wine reports.",
+      "fix": "Try windows_version win7 or win10, then the preset without DXVK, to see if the renderer is to blame."
+    }
+  ]
+}

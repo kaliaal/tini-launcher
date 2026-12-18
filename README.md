@@ -40,6 +40,7 @@ which Mac. Started Aug 2025 as a local Electron app, rebuilt and open-sourced No
 | Game presets | 105 (99 games + 6 generic). All marked **untested** until a real launch is reported |
 | AWS service | Deployed to `us-east-1` (stack `TiniCompat-dev`) and smoke-tested. No real player data yet |
 | AI crash diagnosis | Built and tested against a fake Bedrock endpoint; off by default. Accuracy and real cost not measured |
+| Crash diagnosis agent | Tool-using Claude agent in [`agent/`](agent/README.md), tested with a fake client. Not yet run against the live API; eval cases are synthetic |
 | Tests | 63 launcher tests (fake Wine), 90 service tests (moto, CDK assertions, fake Bedrock), run in CI |
 
 ## Quick start (macOS)
@@ -142,6 +143,7 @@ answers); no real players have sent reports yet.
 | `cloud/lambda/` | Compatibility service Lambda code (ingest, presets, classifier, scoring, AI diagnosis) |
 | `cloud/infra/` | AWS CDK app (Python): API Gateway, Lambda, DynamoDB, S3, CloudWatch, optional SQS + Bedrock |
 | `cloud/tests/` | moto handler tests, CDK assertion tests, end-to-end loop |
+| `agent/` | Crash diagnosis agent: Claude + 3 local tools, guardrails, synthetic eval ([README](agent/README.md)) |
 | `scripts/setup-macos.sh` | One-shot setup (calls `install-wine.sh` and `install-electron.sh`) |
 | `docs/` | Architecture, adding games, troubleshooting, anti-cheat policy |
 
@@ -174,6 +176,7 @@ open-source build is ready.
 cd backend && python3 -m pytest -q     # launcher: 60 tests, no Wine needed
 python3 -m pytest -q cloud/tests        # service: 55 tests (pip install -r cloud/requirements-dev.txt)
 cd gui && npm run check                 # syntax-check the GUI scripts
+cd agent && python3 -m pytest -q        # crash agent: 48 tests, fake client (pip install -r agent/requirements.txt)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these plus `cdk synth`.
